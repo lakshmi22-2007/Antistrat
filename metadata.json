@@ -1,0 +1,6 @@
+{
+  "name": "AntiStrat.gg",
+  "description": "The Utility-Timing & Operator Threat Engine for Valorant and Game Changers tactical scouting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

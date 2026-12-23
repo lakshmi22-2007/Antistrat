@@ -1,0 +1,254 @@
+import React, { useRef, useState } from 'react';
+import { AlertCircle, CheckCircle2, FileJson, Trash2, Upload, X } from 'lucide-react';
+import { GridMatch, MapId } from '../types/grid';
+import { createDemoGridMatch, parseGridLogContent } from '../utils/gridParser';
+
+interface UploadModalProps {
+  isOpen: boolean;
+  activeMap: MapId;
+  customMatches: GridMatch[];
+  onClose: () => void;
+  onAddMatches: (matches: GridMatch[]) => void;
+  onRemoveCustomMatch: (matchId: string) => void;
+}
+
+export function UploadModal({
+  isOpen,
+  activeMap,
+  customMatches,
+  onClose,
+  onAddMatches,
+  onRemoveCustomMatch,
+}: UploadModalProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [status, setStatus] = useState<{ kind: 'idle' | 'error' | 'success'; message: string }>({
+    kind: 'idle',
+    message: '',
+  });
+
+  if (!isOpen) return null;
+
+  const processText = (raw: string, filename: string) => {
+    const result = parseGridLogContent(raw, filename);
+    if (!result.ok) {
+      setStatus({ kind: 'error', message: result.error || 'Could not parse file.' });
+      return;
+    }
+    onAddMatches(result.matches);
+    setStatus({
+      kind: 'success',
+      message: result.summary || `Added ${result.matches.length} match(es) to live state.`,
+    });
+  };
+
+  const handleFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    if (!/\.(json|jsonl)$/i.test(file.name)) {
+      setStatus({
+        kind: 'error',
+        message: 'Unsupported file extension. Please upload a .json or .jsonl GRID log.',
+      });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      processText(String(reader.result ?? ''), file.name);
+    };
+    reader.onerror = () => {
+      setStatus({ kind: 'error', message: 'Failed to read file from disk.' });
+    };
+    reader.readAsText(file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    handleFiles(e.dataTransfer.files);
+  };
+
+  const handleLoadDemo = () => {
+    const demo = createDemoGridMatch(customMatches.length, activeMap);
+    onAddMatches([demo]);
+    setStatus({
+      kind: 'success',
+      message: `Loaded demo match "${demo.team}" on ${demo.map} (${demo.rounds.length} rounds). Select it in the Team filter to scout.`,
+    });
+  };
+
+  const handleDownloadSampleSchema = () => {
+    const demo = createDemoGridMatch(0, activeMap);
+    const blob = new Blob([JSON.stringify(demo, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `antistrat-grid-sample-${activeMap.toLowerCase()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-modal-title"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-xl rounded-xl border border-slate-700/80 bg-[#111827] shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <FileJson className="h-5 w-5 text-[#00AEEF]" />
+            <div>
+              <h2 id="upload-modal-title" className="text-base font-bold text-white">
+                Upload GRID Log
+              </h2>
+              <p className="text-xs text-slate-400">
+                Parse .json or .jsonl match telemetry entirely in-browser
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close upload modal"
+            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="space-y-4 p-5">
+          {/* Drag and drop zone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+              dragging
+                ? 'border-[#00AEEF] bg-[#00AEEF]/10'
+                : 'border-slate-700 bg-[#0B0F17] hover:border-slate-600'
+            }`}
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-700 bg-[#111827]">
+              <Upload className="h-5 w-5 text-[#00AEEF]" />
+            </div>
+            <p className="mt-3 text-sm font-semibold text-white">
+              Drop a GRID .json or .jsonl telemetry file here
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Coordinates normalized 0–100 · Utility casts, duels &amp; Operator pickups supported
+            </p>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,.jsonl,application/json"
+              className="sr-only"
+              onChange={(e) => handleFiles(e.target.files)}
+            />
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-lg border border-slate-700 bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#00AEEF]/60 hover:text-white"
+              >
+                Browse File
+              </button>
+              <button
+                type="button"
+                onClick={handleLoadDemo}
+                className="rounded-lg bg-[#00AEEF] px-3.5 py-2 text-xs font-bold text-[#07111C] transition-colors hover:bg-[#22BEF7]"
+              >
+                Load Demo GRID Match
+              </button>
+            </div>
+          </div>
+
+          {/* Inline Status Message */}
+          {status.kind !== 'idle' && (
+            <div
+              role="status"
+              className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${
+                status.kind === 'error'
+                  ? 'border-red-500/40 bg-red-500/10 text-red-300'
+                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+              }`}
+            >
+              {status.kind === 'error' ? (
+                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+              )}
+              <span>{status.message}</span>
+            </div>
+          )}
+
+          {/* Custom Uploaded Matches List */}
+          {customMatches.length > 0 && (
+            <div className="border-t border-slate-800 pt-3.5">
+              <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+                <span>Uploaded Matches in Session ({customMatches.length})</span>
+              </div>
+              <ul className="mt-2 max-h-36 space-y-1.5 overflow-y-auto">
+                {customMatches.map((m) => (
+                  <li
+                    key={m.matchId}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0B0F17] px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-semibold text-white">{m.team}</span>
+                      <span className="mx-1.5 text-slate-600">·</span>
+                      <span className="font-mono text-[11px] text-[#00AEEF]">{m.map}</span>
+                      <span className="mx-1.5 text-slate-600">·</span>
+                      <span className="font-mono text-[11px] text-slate-400">
+                        {m.rounds.length} rounds
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onRemoveCustomMatch(m.matchId)}
+                      aria-label={`Remove uploaded match ${m.matchId}`}
+                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-red-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t border-slate-800 bg-[#0E1420] px-5 py-3">
+          <button
+            type="button"
+            onClick={handleDownloadSampleSchema}
+            className="text-xs font-medium text-slate-400 underline underline-offset-4 hover:text-[#00AEEF]"
+          >
+            Download Sample JSON Schema
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-slate-700 bg-[#111827] px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
