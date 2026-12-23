@@ -95,60 +95,65 @@ export function ValorantRoundStrip({
   return (
     <section
       aria-label="Round timeline strip"
-      className="border-y border-[#ECE8E1]/10 bg-[#0B131B]/35 px-2 py-2 overflow-x-auto"
+      className="border-y border-[#ECE8E1]/10 bg-[#0B131B]/35 px-2.5 py-2"
     >
-      <div className="flex min-w-max items-stretch gap-1">
-        {/* ALL ROUNDS summary toggle */}
-        <button
-          type="button"
-          onClick={() => onSelectAll(activeSide)}
-          aria-pressed={selectedRoundId === null}
-          className={`flex w-[58px] shrink-0 flex-col items-center justify-center border px-1.5 py-2 transition-colors ${
-            selectedRoundId === null
-              ? 'border-[#1EE0B2] bg-[#1EE0B2]/16 text-[#1EE0B2]'
-              : 'border-[#ECE8E1]/12 bg-[#15222F]/55 text-[#8B9BB4] hover:text-white'
-          }`}
-        >
-          <span className="font-display text-xs font-extrabold tracking-[0.1em] uppercase leading-tight">
-            ALL
-          </span>
-          <span className="mt-0.5 font-mono text-[9px] uppercase text-[#ECE8E1]/70">
-            {activeSide === 'Defense' ? 'DEF' : 'ATK'}
-          </span>
-        </button>
-
-        {/* Defense Half */}
-        <div className="flex items-stretch gap-0.5">
-          {defenseRounds.map(renderRoundTile)}
-        </div>
-
-        {/* Halftime Side-Swap Icon */}
-        <button
-          type="button"
-          onClick={() => onSelectAll(activeSide === 'Defense' ? 'Attack' : 'Defense')}
-          title="Switch between Defense & Attack halves"
-          aria-label={`Switch half (currently ${activeSide})`}
-          className="mx-1.5 flex w-7 shrink-0 flex-col items-center justify-center text-[#ECE8E1]/65 transition-colors hover:text-[#1EE0B2]"
-        >
-          <ArrowLeftRight className="h-4 w-4" />
-        </button>
-
-        {/* Attack Half */}
-        <div className="flex items-stretch gap-0.5">
-          {attackRounds.map(renderRoundTile)}
-        </div>
-
-        {/* Quick Legend on right end */}
-        <div className="ml-3 hidden flex-col justify-center gap-0.5 border-l border-[#ECE8E1]/10 pl-3 font-mono text-[9px] text-[#8B9BB4] xl:flex">
-          <span className="flex items-center gap-1">
+      {/* Legend Row — placed above scrollable strip so text never clips on any viewport */}
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-0.5 font-mono text-[9.5px] uppercase tracking-wider text-[#8B9BB4]">
+        <span>Round Economy &amp; Outcome</span>
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center gap-1">
             <Star className="h-2.5 w-2.5 fill-[#E8C362] text-[#E8C362]" /> Op Kill
           </span>
-          <span className="flex items-center gap-1">
+          <span className="inline-flex items-center gap-1">
             <Shield className="h-2.5 w-2.5 text-[#1EE0B2]" /> Win
           </span>
-          <span className="flex items-center gap-1">
+          <span className="inline-flex items-center gap-1">
             <Skull className="h-2.5 w-2.5 text-[#FF4655]" /> Loss
           </span>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto pb-0.5">
+        <div className="flex min-w-max items-stretch gap-1">
+          {/* ALL ROUNDS summary toggle */}
+          <button
+            type="button"
+            onClick={() => onSelectAll(activeSide)}
+            aria-pressed={selectedRoundId === null}
+            className={`flex w-[54px] shrink-0 flex-col items-center justify-center border px-1.5 py-2 transition-colors ${
+              selectedRoundId === null
+                ? 'border-[#1EE0B2] bg-[#1EE0B2]/16 text-[#1EE0B2]'
+                : 'border-[#ECE8E1]/12 bg-[#15222F]/55 text-[#8B9BB4] hover:text-white'
+            }`}
+          >
+            <span className="font-display text-xs font-extrabold tracking-[0.1em] uppercase leading-tight">
+              ALL
+            </span>
+            <span className="mt-0.5 font-mono text-[9px] uppercase text-[#ECE8E1]/70">
+              {activeSide === 'Defense' ? 'DEF' : 'ATK'}
+            </span>
+          </button>
+
+          {/* Defense Half */}
+          <div className="flex items-stretch gap-0.5">
+            {defenseRounds.map(renderRoundTile)}
+          </div>
+
+          {/* Halftime Side-Swap Icon */}
+          <button
+            type="button"
+            onClick={() => onSelectAll(activeSide === 'Defense' ? 'Attack' : 'Defense')}
+            title="Switch between Defense & Attack halves"
+            aria-label={`Switch half (currently ${activeSide})`}
+            className="mx-1.5 flex w-7 shrink-0 flex-col items-center justify-center text-[#ECE8E1]/65 transition-colors hover:text-[#1EE0B2]"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+          </button>
+
+          {/* Attack Half */}
+          <div className="flex items-stretch gap-0.5">
+            {attackRounds.map(renderRoundTile)}
+          </div>
         </div>
       </div>
     </section>

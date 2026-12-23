@@ -1,8 +1,11 @@
-import { ArrowLeft, FileText, Upload } from 'lucide-react';
+import { ArrowLeft, Crosshair, FileText, Upload } from 'lucide-react';
 import { BuyFilter, FilterState, MapId } from '../types/grid';
 import { ALL_MAPS } from '../data/sampleMatches';
 
+type MatchViewTab = 'SCOREBOARD' | 'PERFORMANCE' | 'ANTI-STRAT' | 'TIMELINE';
+
 interface ValorantTopBarProps {
+  isHome: boolean;
   filters: FilterState;
   teams: string[];
   players: string[];
@@ -12,14 +15,22 @@ interface ValorantTopBarProps {
   eventLabel: string;
   dateLabel: string;
   onChange: (next: Partial<FilterState>) => void;
-  onResetAll: () => void;
+  onGoHome: () => void;
+  onSelectSection: (tab: MatchViewTab) => void;
   onOpenUpload: () => void;
   onOpenBrief: () => void;
 }
 
 const BUY_OPTIONS: BuyFilter[] = ['All', 'Full Buy', 'Eco', 'Pistol'];
+const HOME_NAV_LINKS: Array<{ id: MatchViewTab; label: string }> = [
+  { id: 'SCOREBOARD', label: 'Scoreboard' },
+  { id: 'PERFORMANCE', label: 'Performance' },
+  { id: 'ANTI-STRAT', label: 'Anti-Strat' },
+  { id: 'TIMELINE', label: 'Timeline' },
+];
 
 export function ValorantTopBar({
+  isHome,
   filters,
   teams,
   players,
@@ -29,7 +40,8 @@ export function ValorantTopBar({
   eventLabel,
   dateLabel,
   onChange,
-  onResetAll,
+  onGoHome,
+  onSelectSection,
   onOpenUpload,
   onOpenBrief,
 }: ValorantTopBarProps) {
@@ -51,98 +63,149 @@ export function ValorantTopBar({
 
   return (
     <div className="no-print">
-      {/* Slim Top Navigation Strip — mirrors Valorant's "← MATCH DETAILS" header */}
-      <header className="border-b border-[#ECE8E1]/10 bg-[#0B131B]/75 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
+      {/* Slim Top Navigation Strip */}
+      <header
+        className={`border-b border-[#ECE8E1]/12 backdrop-blur-sm ${
+          isHome ? 'bg-[#0C1016]/95' : 'bg-[#0B131B]/75'
+        }`}
+      >
+        <div
+          className={`mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-3 ${
+            isHome ? 'pr-4 sm:pr-6' : 'px-4 py-2 sm:px-6'
+          }`}
+        >
           <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={onResetAll}
-              className="inline-flex items-center gap-2 font-display text-sm font-bold tracking-[0.14em] text-[#ECE8E1]/85 transition-colors hover:text-[#1EE0B2] whitespace-nowrap shrink-0"
-              title="Reset scouting filters"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="border-l border-[#ECE8E1]/25 pl-2">ANTISTRAT.GG</span>
-            </button>
-
-            <span className="hidden h-3.5 w-px bg-[#ECE8E1]/15 md:block" aria-hidden="true" />
-
-            {/* Compact Inline Filter Controls */}
-            <div className="hidden flex-wrap items-center gap-2 md:flex">
-              {/* Map Switcher */}
-              <div
-                role="group"
-                aria-label="Map selection"
-                className="flex items-center border border-[#ECE8E1]/12 bg-[#0F1923]/80"
+            {isHome ? (
+              <button
+                type="button"
+                onClick={onGoHome}
+                className="val-play-skew inline-flex items-center gap-2 bg-[#ECE8E1] pl-4 pr-7 py-2.5 font-display text-lg font-extrabold tracking-[0.08em] uppercase text-[#0D1219] transition-colors hover:bg-white whitespace-nowrap shrink-0"
+                title="AntiStrat.gg Lobby"
               >
-                {ALL_MAPS.map((mapId: MapId) => {
-                  const active = filters.map === mapId;
-                  return (
-                    <button
-                      key={mapId}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onChange({ map: mapId, player: 'All' })}
-                      className={`px-2.5 py-1 font-display text-xs font-bold tracking-[0.08em] uppercase transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#1EE0B2] text-[#0B131B]'
-                          : 'text-[#8B9BB4] hover:text-white'
-                      }`}
-                    >
-                      {mapId}
-                    </button>
-                  );
-                })}
+                <Crosshair className="h-4 w-4 text-[#FF4655]" />
+                <span>ANTISTRAT</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onGoHome}
+                className="inline-flex items-center gap-2 font-display text-sm font-bold tracking-[0.14em] text-[#ECE8E1]/90 transition-colors hover:text-[#1EE0B2] whitespace-nowrap shrink-0"
+                title="Back to Home Lobby"
+              >
+                <ArrowLeft className="h-3.5 w-3.5 text-[#1EE0B2]" />
+                <span className="border-l border-[#ECE8E1]/25 pl-2">HOME</span>
+                <span className="hidden text-[#8B9BB4] font-semibold lg:inline">/ ANTISTRAT.GG</span>
+              </button>
+            )}
+
+            {!isHome && (
+              <span className="hidden h-3.5 w-px bg-[#ECE8E1]/15 md:block" aria-hidden="true" />
+            )}
+
+            {isHome ? (
+              <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex pl-1">
+                {HOME_NAV_LINKS.map((link) => (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() => onSelectSection(link.id)}
+                    className="px-3 py-1.5 font-display text-xs font-bold tracking-[0.12em] uppercase text-[#ECE8E1]/70 transition-colors hover:text-[#1EE0B2] whitespace-nowrap"
+                  >
+                    {link.label}
+                  </button>
+                ))}
+              </nav>
+            ) : (
+              /* Compact Inline Filter Controls (Match Details mode only) */
+              <div className="hidden flex-wrap items-center gap-2 md:flex">
+                {/* Map Switcher */}
+                <div
+                  role="group"
+                  aria-label="Map selection"
+                  className="flex items-center border border-[#ECE8E1]/12 bg-[#0F1923]/80"
+                >
+                  {ALL_MAPS.map((mapId: MapId) => {
+                    const active = filters.map === mapId;
+                    return (
+                      <button
+                        key={mapId}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => onChange({ map: mapId, player: 'All' })}
+                        className={`px-2.5 py-1 font-display text-xs font-bold tracking-[0.08em] uppercase transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#1EE0B2] text-[#0B131B]'
+                            : 'text-[#8B9BB4] hover:text-white'
+                        }`}
+                      >
+                        {mapId}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Team Select */}
+                <select
+                  aria-label="Opponent Team"
+                  value={filters.team}
+                  onChange={(e) => onChange({ team: e.target.value, player: 'All' })}
+                  className="h-[26px] border border-[#ECE8E1]/14 bg-[#0F1923]/90 px-2 font-mono text-[11px] font-medium text-[#ECE8E1] focus:border-[#1EE0B2]"
+                >
+                  <option value="All">All Teams ({totalLoadedMatches})</option>
+                  {teams.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Buy Type Select */}
+                <select
+                  aria-label="Buy Type"
+                  value={filters.buyType}
+                  onChange={(e) => onChange({ buyType: e.target.value as BuyFilter })}
+                  className="h-[26px] border border-[#ECE8E1]/14 bg-[#0F1923]/90 px-2 font-mono text-[11px] font-medium text-[#ECE8E1] focus:border-[#1EE0B2]"
+                >
+                  {BUY_OPTIONS.map((buy) => (
+                    <option key={buy} value={buy}>
+                      Buy: {buy}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Player Select */}
+                <select
+                  aria-label="Focus Player"
+                  value={filters.player}
+                  onChange={(e) => onChange({ player: e.target.value })}
+                  className="h-[26px] border border-[#ECE8E1]/14 bg-[#0F1923]/90 px-2 font-mono text-[11px] font-medium text-[#ECE8E1] focus:border-[#1EE0B2]"
+                >
+                  <option value="All">All Players</option>
+                  {players.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
               </div>
-
-              {/* Team Select */}
-              <select
-                aria-label="Opponent Team"
-                value={filters.team}
-                onChange={(e) => onChange({ team: e.target.value, player: 'All' })}
-                className="h-[26px] border border-[#ECE8E1]/14 bg-[#0F1923]/90 px-2 font-mono text-[11px] font-medium text-[#ECE8E1] focus:border-[#1EE0B2]"
-              >
-                <option value="All">All Teams ({totalLoadedMatches})</option>
-                {teams.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-
-              {/* Buy Type Select */}
-              <select
-                aria-label="Buy Type"
-                value={filters.buyType}
-                onChange={(e) => onChange({ buyType: e.target.value as BuyFilter })}
-                className="h-[26px] border border-[#ECE8E1]/14 bg-[#0F1923]/90 px-2 font-mono text-[11px] font-medium text-[#ECE8E1] focus:border-[#1EE0B2]"
-              >
-                {BUY_OPTIONS.map((buy) => (
-                  <option key={buy} value={buy}>
-                    Buy: {buy}
-                  </option>
-                ))}
-              </select>
-
-              {/* Player Select */}
-              <select
-                aria-label="Focus Player"
-                value={filters.player}
-                onChange={(e) => onChange({ player: e.target.value })}
-                className="h-[26px] border border-[#ECE8E1]/14 bg-[#0F1923]/90 px-2 font-mono text-[11px] font-medium text-[#ECE8E1] focus:border-[#1EE0B2]"
-              >
-                <option value="All">All Players</option>
-                {players.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
+            )}
           </div>
 
-          {/* Right Actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right Actions & Lobby Telemetry Counters */}
+          <div className="flex items-center gap-2 shrink-0 py-1.5">
+            {isHome && (
+              <div className="hidden items-center gap-3 pr-2 font-mono text-[10.5px] text-[#8B9BB4] lg:flex">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 val-diamond border border-[#1EE0B2]" aria-hidden="true" />
+                  <strong className="text-[#ECE8E1] tabular-nums">{totalLoadedMatches}</strong> MATCHES
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 val-diamond border border-[#E8C362]" aria-hidden="true" />
+                  <strong className="text-[#ECE8E1] tabular-nums">{teams.length}</strong> TEAMS
+                </span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onOpenUpload}
@@ -165,82 +228,105 @@ export function ValorantTopBar({
           </div>
         </div>
 
-        {/* Mobile Compact Filter Row */}
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#ECE8E1]/8 px-4 py-2 md:hidden">
-          <div role="group" aria-label="Mobile map selection" className="flex border border-[#ECE8E1]/15">
-            {ALL_MAPS.map((mapId: MapId) => (
+        {/* Mobile Secondary Row */}
+        {isHome ? (
+          <nav
+            aria-label="Mobile navigation"
+            className="flex items-center gap-1 overflow-x-auto border-t border-[#ECE8E1]/8 px-4 py-2 md:hidden"
+          >
+            <span className="px-2.5 py-1 font-display text-xs font-bold uppercase text-[#1EE0B2] shrink-0">
+              Home
+            </span>
+            {HOME_NAV_LINKS.map((link) => (
               <button
-                key={mapId}
+                key={link.id}
                 type="button"
-                aria-pressed={filters.map === mapId}
-                onClick={() => onChange({ map: mapId, player: 'All' })}
-                className={`px-2.5 py-1 font-display text-xs font-bold uppercase ${
-                  filters.map === mapId ? 'bg-[#1EE0B2] text-[#0B131B]' : 'text-[#8B9BB4]'
-                }`}
+                onClick={() => onSelectSection(link.id)}
+                className="px-2.5 py-1 font-display text-xs font-bold uppercase text-[#8B9BB4] whitespace-nowrap shrink-0"
               >
-                {mapId}
+                {link.label}
               </button>
             ))}
+          </nav>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#ECE8E1]/8 px-4 py-2 md:hidden">
+            <div role="group" aria-label="Mobile map selection" className="flex border border-[#ECE8E1]/15">
+              {ALL_MAPS.map((mapId: MapId) => (
+                <button
+                  key={mapId}
+                  type="button"
+                  aria-pressed={filters.map === mapId}
+                  onClick={() => onChange({ map: mapId, player: 'All' })}
+                  className={`px-2.5 py-1 font-display text-xs font-bold uppercase ${
+                    filters.map === mapId ? 'bg-[#1EE0B2] text-[#0B131B]' : 'text-[#8B9BB4]'
+                  }`}
+                >
+                  {mapId}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Mobile Team Filter"
+              value={filters.team}
+              onChange={(e) => onChange({ team: e.target.value, player: 'All' })}
+              className="h-[28px] flex-1 min-w-[130px] border border-[#ECE8E1]/15 bg-[#0F1923] px-2 font-mono text-[11px] text-[#ECE8E1]"
+            >
+              <option value="All">All Teams ({totalLoadedMatches})</option>
+              {teams.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Mobile Buy Type"
+              value={filters.buyType}
+              onChange={(e) => onChange({ buyType: e.target.value as BuyFilter })}
+              className="h-[28px] border border-[#ECE8E1]/15 bg-[#0F1923] px-2 font-mono text-[11px] text-[#ECE8E1]"
+            >
+              {BUY_OPTIONS.map((buy) => (
+                <option key={buy} value={buy}>
+                  {buy}
+                </option>
+              ))}
+            </select>
           </div>
-          <select
-            aria-label="Mobile Team Filter"
-            value={filters.team}
-            onChange={(e) => onChange({ team: e.target.value, player: 'All' })}
-            className="h-[28px] flex-1 min-w-[130px] border border-[#ECE8E1]/15 bg-[#0F1923] px-2 font-mono text-[11px] text-[#ECE8E1]"
-          >
-            <option value="All">All Teams ({totalLoadedMatches})</option>
-            {teams.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Mobile Buy Type"
-            value={filters.buyType}
-            onChange={(e) => onChange({ buyType: e.target.value as BuyFilter })}
-            className="h-[28px] border border-[#ECE8E1]/15 bg-[#0F1923] px-2 font-mono text-[11px] text-[#ECE8E1]"
-          >
-            {BUY_OPTIONS.map((buy) => (
-              <option key={buy} value={buy}>
-                {buy}
-              </option>
-            ))}
-          </select>
-        </div>
+        )}
       </header>
 
-      {/* Hero Scoreboard Strip — exact visual hierarchy of "14 VICTORY 12" in reference */}
-      <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
-        <div className="flex items-baseline gap-3.5 sm:gap-4">
-          <span
-            className="font-display text-4xl font-extrabold leading-none tracking-tight text-[#1EE0B2] tabular-nums sm:text-5xl"
-            title="Rounds Won"
-          >
-            {winsCount}
-          </span>
-          <h1 className="font-display text-4xl font-extrabold leading-none tracking-[0.04em] text-[#ECE8E1] uppercase sm:text-5xl">
-            {statusLabel}
-          </h1>
-          <span
-            className="font-display text-4xl font-extrabold leading-none tracking-tight text-[#FF4655] tabular-nums sm:text-5xl"
-            title="Rounds Lost"
-          >
-            {lossesCount}
-          </span>
-        </div>
+      {/* Hero Scoreboard Strip — only shown on Match Details views, not on Home */}
+      {!isHome && (
+        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-4 px-4 pt-5 pb-3 sm:px-6">
+          <div className="flex items-baseline gap-3.5 sm:gap-4">
+            <span
+              className="font-display text-4xl font-extrabold leading-none tracking-tight text-[#1EE0B2] tabular-nums sm:text-5xl"
+              title="Rounds Won"
+            >
+              {winsCount}
+            </span>
+            <h1 className="font-display text-4xl font-extrabold leading-none tracking-[0.04em] text-[#ECE8E1] uppercase sm:text-5xl">
+              {statusLabel}
+            </h1>
+            <span
+              className="font-display text-4xl font-extrabold leading-none tracking-tight text-[#FF4655] tabular-nums sm:text-5xl"
+              title="Rounds Lost"
+            >
+              {lossesCount}
+            </span>
+          </div>
 
-        <div className="text-right font-mono text-[11px] leading-snug tracking-wide text-[#8B9BB4] uppercase">
-          <div>{dateLabel}</div>
-          <div className="text-[#8B9BB4]/85">{eventLabel}</div>
-          <div className="font-semibold text-[#ECE8E1]">
-            MAP - {filters.map.toUpperCase()} · {filters.team === 'All' ? 'ALL TEAMS' : filters.team.replace(/^Opponent [A-D] \(|\)$/g, '').toUpperCase()}
-          </div>
-          <div className="text-[10px] text-[#1EE0B2]">
-            {totalLoadedMatches} {totalLoadedMatches === 1 ? 'MATCH' : 'MATCHES'} LOADED · GRID
+          <div className="text-right font-mono text-[11px] leading-snug tracking-wide text-[#8B9BB4] uppercase">
+            <div>{dateLabel}</div>
+            <div className="text-[#8B9BB4]/85">{eventLabel}</div>
+            <div className="font-semibold text-[#ECE8E1]">
+              MAP - {filters.map.toUpperCase()} · {filters.team === 'All' ? 'ALL TEAMS' : filters.team.replace(/^Opponent [A-D] \(|\)$/g, '').toUpperCase()}
+            </div>
+            <div className="text-[10px] text-[#1EE0B2]">
+              {totalLoadedMatches} {totalLoadedMatches === 1 ? 'MATCH' : 'MATCHES'} LOADED · GRID
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

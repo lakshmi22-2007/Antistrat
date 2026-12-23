@@ -5,16 +5,19 @@ import { FilterState, GridMatch, GridRound, LayerVisibility, Side } from './type
 import { computeAnalytics, getAvailablePlayers, getAvailableTeams } from './utils/analytics';
 import { ValorantTopBar } from './components/ValorantTopBar';
 import { ValorantRoundStrip } from './components/ValorantRoundStrip';
+import { ValorantHomeView } from './components/ValorantHomeView';
 import { ValorantTimelineView } from './components/ValorantTimelineView';
 import { AntiStratView, PerformanceView, ScoreboardView } from './components/ValorantSubViews';
 import { UploadModal } from './components/UploadModal';
 import { CoachBriefModal } from './components/CoachBriefModal';
+import { MapId } from './types/grid';
 
 const STORAGE_KEY = 'antistrat_custom_matches_v1';
 
-type NavTab = 'SCOREBOARD' | 'PERFORMANCE' | 'ANTI-STRAT' | 'TIMELINE';
+type MatchViewTab = 'SCOREBOARD' | 'PERFORMANCE' | 'ANTI-STRAT' | 'TIMELINE';
+type NavTab = 'HOME' | MatchViewTab;
 
-const NAV_TABS: Array<{ id: NavTab; label: string }> = [
+const NAV_TABS: Array<{ id: MatchViewTab; label: string }> = [
   { id: 'SCOREBOARD', label: 'Scoreboard' },
   { id: 'PERFORMANCE', label: 'Performance' },
   { id: 'ANTI-STRAT', label: 'Anti-Strat' },
@@ -43,7 +46,7 @@ function loadSavedCustomMatches(): GridMatch[] {
 export default function App() {
   const [customMatches, setCustomMatches] = useState<GridMatch[]>(() => loadSavedCustomMatches());
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
-  const [activeTab, setActiveTab] = useState<NavTab>('TIMELINE');
+  const [activeTab, setActiveTab] = useState<NavTab>('HOME');
   const [layers, setLayers] = useState<LayerVisibility>({
     utility: true,
     opSightlines: true,
@@ -169,6 +172,49 @@ export default function App() {
     setActiveTab('TIMELINE');
   };
 
+  const handleOpenMatch = (match: GridMatch, targetTab: MatchViewTab = 'TIMELINE') => {
+    setIsPlaying(false);
+    setFilters({
+      map: match.map,
+      side: 'Defense',
+      buyType: 'All',
+      team: match.team,
+      player: 'All',
+    });
+    setHighlightedRoundId(null);
+    setClockSec(78);
+    setActiveTab(targetTab);
+  };
+
+  const handleOpenMap = (
+    mapId: MapId,
+    targetTab: MatchViewTab = 'TIMELINE',
+    player: string = 'All',
+    team?: string
+  ) => {
+    setIsPlaying(false);
+    setFilters((prev) => ({
+      ...prev,
+      map: mapId,
+      team: team ?? prev.team,
+      player,
+    }));
+    setHighlightedRoundId(null);
+    setClockSec(78);
+    setActiveTab(targetTab);
+  };
+
+  const handleSelectLobbyContext = (ctx: { map?: MapId; team?: string; side?: Side }) => {
+    setFilters((prev) => ({
+      ...prev,
+      ...(ctx.map ? { map: ctx.map } : {}),
+      ...(ctx.team ? { team: ctx.team } : {}),
+      ...(ctx.side ? { side: ctx.side } : {}),
+      player: 'All',
+    }));
+    setHighlightedRoundId(null);
+  };
+
   const handleToggleLayer = (key: keyof LayerVisibility) => {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -189,6 +235,7 @@ export default function App() {
   return (
     <div className="val-backdrop min-h-screen text-[#ECE8E1] flex flex-col">
       <ValorantTopBar
+        isHome={activeTab === 'HOME'}
         filters={filters}
         teams={teams}
         players={players}
@@ -198,72 +245,93 @@ export default function App() {
         eventLabel={activeMatchContext?.event ?? 'VCT AMERICAS 2026'}
         dateLabel={activeMatchContext?.date ?? '2026-12-23'}
         onChange={handleFilterChange}
-        onResetAll={handleResetFilters}
+        onGoHome={() => {
+          setIsPlaying(false);
+          setActiveTab('HOME');
+        }}
+        onSelectSection={(tab) => setActiveTab(tab)}
         onOpenUpload={() => setUploadOpen(true)}
         onOpenBrief={() => setBriefOpen(true)}
       />
 
-      {/* Main Infrastructure: Left Vertical Valorant Nav Rail + Right Content Canvas */}
-      <div className="no-print mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-4 px-4 pb-8 sm:px-6 lg:flex-row lg:gap-7">
-        {/* Left Navigation Rail — exact Valorant Match Details sidebar */}
-        <nav
-          aria-label="Scouting sections"
-          className="flex gap-1 overflow-x-auto border-b border-[#ECE8E1]/10 pb-2 lg:w-[196px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:pb-0 lg:pt-6"
-        >
-          {NAV_TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2.5 text-left font-display text-[17px] font-bold tracking-[0.09em] uppercase transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'val-nav-active'
-                    : 'text-[#ECE8E1]/70 hover:bg-[#ECE8E1]/5 hover:text-white'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-
-          {/* Subtle Side & Scope indicator at bottom of desktop sidebar */}
-          <div className="mt-8 hidden border-t border-[#ECE8E1]/10 pt-4 px-4 lg:block">
-            <div className="font-mono text-[9.5px] uppercase tracking-wider text-[#8B9BB4]">
-              Active Scope
-            </div>
-            <div className="mt-1 font-display text-sm font-bold uppercase tracking-wider text-[#1EE0B2]">
-              {filters.map} · {filters.side}
-            </div>
-            <div className="mt-0.5 font-mono text-[10px] text-[#8B9BB4]">
-              {analytics.matchesCount} {analytics.matchesCount === 1 ? 'match' : 'matches'} ·{' '}
-              {analytics.rounds.length} {analytics.rounds.length === 1 ? 'round' : 'rounds'}
-            </div>
-            {focusedRound && (
-              <button
-                type="button"
-                onClick={() => setHighlightedRoundId(null)}
-                className="mt-2.5 border border-[#1EE0B2]/45 bg-[#1EE0B2]/10 px-2 py-1 font-mono text-[10px] font-semibold uppercase text-[#1EE0B2] hover:bg-[#1EE0B2]/20"
-              >
-                Clear Round Focus
-              </button>
-            )}
-          </div>
-        </nav>
-
-        {/* Right Main Content Column */}
-        <main className="min-w-0 flex-1">
-          {/* Interactive Round-by-Round Economy Bar Strip */}
-          <ValorantRoundStrip
-            defenseRounds={stripRounds.defense}
-            attackRounds={stripRounds.attack}
+      {activeTab === 'HOME' ? (
+        <main className="no-print flex-1">
+          <ValorantHomeView
+            allMatches={allMatches}
+            teams={teams}
+            activeMap={filters.map}
+            activeTeam={filters.team}
             activeSide={filters.side}
-            selectedRoundId={highlightedRoundId}
-            onSelectAll={handleSelectAllSide}
-            onSelectRound={handleSelectRoundFromStrip}
+            onSelectLobbyContext={handleSelectLobbyContext}
+            onOpenMatch={handleOpenMatch}
+            onOpenMap={handleOpenMap}
+            onOpenUpload={() => setUploadOpen(true)}
           />
+        </main>
+      ) : (
+        /* Match Details Infrastructure: Left Vertical Valorant Nav Rail + Right Content Canvas */
+        <div className="no-print mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-4 px-4 pb-8 sm:px-6 lg:flex-row lg:gap-7">
+          {/* Left Navigation Rail — exact Valorant Match Details sidebar */}
+          <nav
+            aria-label="Scouting sections"
+            className="flex gap-1 overflow-x-auto border-b border-[#ECE8E1]/10 pb-2 lg:w-[196px] lg:shrink-0 lg:flex-col lg:border-b-0 lg:pb-0 lg:pt-6"
+          >
+            {NAV_TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-current={active ? 'page' : undefined}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-4 py-2.5 text-left font-display text-[17px] font-bold tracking-[0.09em] uppercase transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'val-nav-active'
+                      : 'text-[#ECE8E1]/70 hover:bg-[#ECE8E1]/5 hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+
+            {/* Subtle Side & Scope indicator at bottom of desktop sidebar */}
+            <div className="mt-8 hidden border-t border-[#ECE8E1]/10 pt-4 px-4 lg:block">
+              <div className="font-mono text-[9.5px] uppercase tracking-wider text-[#8B9BB4]">
+                Active Scope
+              </div>
+              <div className="mt-1 font-display text-sm font-bold uppercase tracking-wider text-[#1EE0B2]">
+                {filters.map} · {filters.side}
+              </div>
+              <div className="mt-0.5 font-mono text-[10px] text-[#8B9BB4]">
+                {analytics.matchesCount} {analytics.matchesCount === 1 ? 'match' : 'matches'} ·{' '}
+                {analytics.rounds.length} {analytics.rounds.length === 1 ? 'round' : 'rounds'}
+              </div>
+              {focusedRound && (
+                <button
+                  type="button"
+                  onClick={() => setHighlightedRoundId(null)}
+                  className="mt-2.5 border border-[#1EE0B2]/45 bg-[#1EE0B2]/10 px-2 py-1 font-mono text-[10px] font-semibold uppercase text-[#1EE0B2] hover:bg-[#1EE0B2]/20"
+                >
+                  Clear Round Focus
+                </button>
+              )}
+            </div>
+          </nav>
+
+          {/* Right Main Content Column */}
+          <main className="min-w-0 flex-1">
+            {/* Round-by-Round Economy Bar Strip — shown ONLY on the Timeline tab */}
+            {activeTab === 'TIMELINE' && (
+              <ValorantRoundStrip
+                defenseRounds={stripRounds.defense}
+                attackRounds={stripRounds.attack}
+                activeSide={filters.side}
+                selectedRoundId={highlightedRoundId}
+                onSelectAll={handleSelectAllSide}
+                onSelectRound={handleSelectRoundFromStrip}
+              />
+            )}
 
           {analytics.rounds.length === 0 ? (
             <div className="mt-6 flex flex-col items-center justify-center border border-[#ECE8E1]/12 bg-[#15222F]/60 px-6 py-16 text-center">
@@ -324,9 +392,10 @@ export default function App() {
               highlightedRoundId={highlightedRoundId}
               onSelectRoundId={handleJumpToRoundAndTimeline}
             />
-          )}
-        </main>
-      </div>
+            )}
+          </main>
+        </div>
+      )}
 
       <footer className="no-print border-t border-[#ECE8E1]/8 bg-[#0B131B]/50">
         <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 font-mono text-[10px] uppercase tracking-wider text-[#8B9BB4] sm:px-6">
