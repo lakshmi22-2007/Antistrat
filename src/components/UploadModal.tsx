@@ -100,16 +100,16 @@ export function UploadModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl rounded-xl border border-slate-700/80 bg-[#111827] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-xl border border-[#ECE8E1]/20 bg-[#15222F] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#ECE8E1]/10 bg-[#0F1923] px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <FileJson className="h-5 w-5 text-[#00AEEF]" />
+            <FileJson className="h-5 w-5 text-[#1EE0B2]" />
             <div>
-              <h2 id="upload-modal-title" className="text-base font-bold text-white">
+              <h2 id="upload-modal-title" className="font-display text-xl font-bold tracking-wide uppercase text-[#ECE8E1]">
                 Upload GRID Log
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#8B9BB4]">
                 Parse .json or .jsonl match telemetry entirely in-browser
               </p>
             </div>
@@ -134,19 +134,19 @@ export function UploadModal({
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
-            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+            className={`flex flex-col items-center justify-center border-2 border-dashed px-6 py-8 text-center transition-colors ${
               dragging
-                ? 'border-[#00AEEF] bg-[#00AEEF]/10'
-                : 'border-slate-700 bg-[#0B0F17] hover:border-slate-600'
+                ? 'border-[#1EE0B2] bg-[#1EE0B2]/10'
+                : 'border-[#ECE8E1]/20 bg-[#0F1923] hover:border-[#ECE8E1]/40'
             }`}
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-700 bg-[#111827]">
-              <Upload className="h-5 w-5 text-[#00AEEF]" />
+            <div className="flex h-11 w-11 items-center justify-center border border-[#ECE8E1]/20 bg-[#15222F]">
+              <Upload className="h-5 w-5 text-[#1EE0B2]" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-white">
+            <p className="mt-3 text-sm font-semibold text-[#ECE8E1]">
               Drop a GRID .json or .jsonl telemetry file here
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[#8B9BB4]">
               Coordinates normalized 0–100 · Utility casts, duels &amp; Operator pickups supported
             </p>
 
@@ -162,14 +162,14 @@ export function UploadModal({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="rounded-lg border border-slate-700 bg-[#111827] px-3.5 py-2 text-xs font-semibold text-slate-200 transition-colors hover:border-[#00AEEF]/60 hover:text-white"
+                className="border border-[#ECE8E1]/25 bg-[#15222F] px-3.5 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#ECE8E1] transition-colors hover:border-[#1EE0B2] hover:text-white"
               >
                 Browse File
               </button>
               <button
                 type="button"
                 onClick={handleLoadDemo}
-                className="rounded-lg bg-[#00AEEF] px-3.5 py-2 text-xs font-bold text-[#07111C] transition-colors hover:bg-[#22BEF7]"
+                className="bg-[#1EE0B2] px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#0B131B] transition-colors hover:bg-[#3CEBC3]"
               >
                 Load Demo GRID Match
               </button>

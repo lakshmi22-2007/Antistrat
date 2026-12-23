@@ -1,20 +1,25 @@
 @import "tailwindcss";
 
 @theme {
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --color-c9-bg: #0b0f17;
-  --color-c9-surface: #111827;
-  --color-c9-elevated: #161f30;
-  --color-c9-border: #1e293b;
-  --color-c9-cyan: #00aeef;
+
+  --color-val-bg: #0f1923;
+  --color-val-surface: #15222f;
+  --color-val-panel: #192836;
+  --color-val-teal: #1ee0b2;
+  --color-val-red: #ff4655;
+  --color-val-gold: #e8c362;
+  --color-val-ink: #ece8e1;
+  --color-val-muted: #8b9bb4;
 }
 
 @layer base {
   html,
   body {
-    background-color: #0b0f17;
-    color: #f1f5f9;
+    background-color: #0f1923;
+    color: #ece8e1;
     font-family: var(--font-sans);
     overflow-x: clip;
   }
@@ -28,79 +33,109 @@
   button:focus-visible,
   select:focus-visible,
   input:focus-visible {
-    outline: 2px solid #00aeef;
+    outline: 2px solid #1ee0b2;
     outline-offset: 2px;
   }
+}
+
+/* Signature Valorant angular slate-navy backdrop with subtle geometric planes */
+.val-backdrop {
+  background-color: #0f1923;
+  background-image:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0.025) 28%, transparent 28.1%),
+    linear-gradient(305deg, rgba(30, 224, 178, 0.045) 0%, transparent 42%),
+    linear-gradient(42deg, rgba(255, 70, 85, 0.035) 0%, transparent 36%),
+    linear-gradient(148deg, #162330 0%, #0f1923 48%, #121e2b 100%);
+  background-attachment: fixed;
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom range scrubber matching dark esports chrome */
+/* Crisp active nav tab matching Valorant Match Details sidebar */
+.val-nav-active {
+  background: linear-gradient(90deg, rgba(30, 224, 178, 0.06) 0%, rgba(30, 224, 178, 0.34) 100%);
+  border-right: 3px solid #1ee0b2;
+  color: #ffffff;
+}
+
+/* Subtle horizontal team row bars matching Valorant event log / player table */
+.val-row-ally {
+  background: linear-gradient(90deg, rgba(24, 130, 108, 0.58) 0%, rgba(19, 89, 77, 0.34) 100%);
+}
+
+.val-row-enemy {
+  background: linear-gradient(90deg, rgba(145, 50, 62, 0.58) 0%, rgba(92, 36, 46, 0.34) 100%);
+}
+
+.val-row-gold {
+  background: linear-gradient(90deg, rgba(138, 114, 62, 0.62) 0%, rgba(88, 72, 42, 0.38) 100%);
+}
+
+/* Valorant-styled round clock range scrubber */
 input[type="range"].scrubber {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   width: 100%;
-  height: 28px;
+  height: 24px;
 }
 
 input[type="range"].scrubber::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: #1e293b;
+  height: 4px;
+  background: rgba(236, 232, 225, 0.16);
 }
 
 input[type="range"].scrubber::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 16px;
+  width: 12px;
   height: 16px;
-  border-radius: 9999px;
-  background: #00aeef;
-  border: 2px solid #0b0f17;
-  margin-top: -5px;
-  box-shadow: 0 0 0 2px rgba(0, 174, 239, 0.3);
-  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: #1ee0b2;
+  border: 1.5px solid #0f1923;
+  margin-top: -6px;
+  box-shadow: 0 0 0 1px rgba(30, 224, 178, 0.45);
+  transition: transform 140ms ease;
 }
 
 input[type="range"].scrubber::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
 input[type="range"].scrubber::-moz-range-track {
-  height: 6px;
-  border-radius: 9999px;
-  background: #1e293b;
+  height: 4px;
+  background: rgba(236, 232, 225, 0.16);
 }
 
 input[type="range"].scrubber::-moz-range-thumb {
-  width: 16px;
+  width: 12px;
   height: 16px;
-  border-radius: 9999px;
-  background: #00aeef;
-  border: 2px solid #0b0f17;
-  box-shadow: 0 0 0 2px rgba(0, 174, 239, 0.3);
+  border-radius: 0;
+  background: #1ee0b2;
+  border: 1.5px solid #0f1923;
 }
 
 /* Subtle dark scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b0f17;
+  background: #0f1923;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 4px;
+  background: rgba(236, 232, 225, 0.18);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgba(30, 224, 178, 0.45);
 }
 
 /* Clean 1-page printable coach brief */
