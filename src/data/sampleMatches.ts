@@ -9,6 +9,7 @@ import {
   Side,
   UtilityEvent,
 } from '../types/grid';
+import { ACTIVE_POOL_MAPS, ALL_MAPS, CLASSIC_MAPS, MAP_METADATA } from './maps';
 
 interface RosterEntry {
   player: string;
@@ -26,18 +27,54 @@ interface TeamProfile {
   winBias: number;
 }
 
+function expandRosters(
+  base: RosterEntry[],
+  overrides: Partial<Record<MapId, RosterEntry[]>>
+): Record<MapId, RosterEntry[]> {
+  const out = {} as Record<MapId, RosterEntry[]>;
+  for (const m of ALL_MAPS) {
+    out[m] = overrides[m] ?? base;
+  }
+  return out;
+}
+
+const SEN_BASE: RosterEntry[] = [
+  { player: 'zekken', agent: 'Jett', role: 'Duelist' },
+  { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
+  { player: 'bang', agent: 'Omen', role: 'Controller' },
+  { player: 'N4RRATE', agent: 'Sova', role: 'Initiator' },
+  { player: 'Zellsis', agent: 'KAY/O', role: 'Initiator' },
+];
+
+const NRG_BASE: RosterEntry[] = [
+  { player: 'mada', agent: 'Jett', role: 'Duelist' },
+  { player: 'FNS', agent: 'Killjoy', role: 'Sentinel' },
+  { player: 's0m', agent: 'Omen', role: 'Controller' },
+  { player: 'Ethan', agent: 'KAY/O', role: 'Initiator' },
+  { player: 'Verno', agent: 'Sova', role: 'Initiator' },
+];
+
+const FNC_BASE: RosterEntry[] = [
+  { player: 'Derke', agent: 'Jett', role: 'Duelist' },
+  { player: 'Alfajer', agent: 'Killjoy', role: 'Sentinel' },
+  { player: 'Boaster', agent: 'Omen', role: 'Controller' },
+  { player: 'Chronicle', agent: 'KAY/O', role: 'Initiator' },
+  { player: 'Leo', agent: 'Sova', role: 'Initiator' },
+];
+
+const C9_BASE: RosterEntry[] = [
+  { player: 'OXY', agent: 'Jett', role: 'Duelist' },
+  { player: 'mitch', agent: 'Killjoy', role: 'Sentinel' },
+  { player: 'v1c', agent: 'Omen', role: 'Controller' },
+  { player: 'Xeppaa', agent: 'KAY/O', role: 'Initiator' },
+  { player: 'moose', agent: 'Sova', role: 'Initiator' },
+];
+
 export const TEAM_PROFILES: TeamProfile[] = [
   {
     name: 'Opponent A (Sentinels)',
     shortCode: 'SEN',
-    rosters: {
-      Ascent: [
-        { player: 'zekken', agent: 'Jett', role: 'Duelist' },
-        { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
-        { player: 'bang', agent: 'Omen', role: 'Controller' },
-        { player: 'N4RRATE', agent: 'Sova', role: 'Initiator' },
-        { player: 'Zellsis', agent: 'KAY/O', role: 'Initiator' },
-      ],
+    rosters: expandRosters(SEN_BASE, {
       Haven: [
         { player: 'zekken', agent: 'Jett', role: 'Duelist' },
         { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
@@ -52,7 +89,49 @@ export const TEAM_PROFILES: TeamProfile[] = [
         { player: 'N4RRATE', agent: 'Fade', role: 'Initiator' },
         { player: 'Zellsis', agent: 'Viper', role: 'Controller' },
       ],
-    },
+      Bind: [
+        { player: 'zekken', agent: 'Raze', role: 'Duelist' },
+        { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'bang', agent: 'Brimstone', role: 'Controller' },
+        { player: 'N4RRATE', agent: 'Skye', role: 'Initiator' },
+        { player: 'Zellsis', agent: 'Viper', role: 'Controller' },
+      ],
+      Split: [
+        { player: 'zekken', agent: 'Raze', role: 'Duelist' },
+        { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'bang', agent: 'Omen', role: 'Controller' },
+        { player: 'N4RRATE', agent: 'Fade', role: 'Initiator' },
+        { player: 'Zellsis', agent: 'Viper', role: 'Controller' },
+      ],
+      Fracture: [
+        { player: 'zekken', agent: 'Neon', role: 'Duelist' },
+        { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'bang', agent: 'Brimstone', role: 'Controller' },
+        { player: 'N4RRATE', agent: 'Fade', role: 'Initiator' },
+        { player: 'Zellsis', agent: 'Breach', role: 'Initiator' },
+      ],
+      Breeze: [
+        { player: 'zekken', agent: 'Jett', role: 'Duelist' },
+        { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'bang', agent: 'Viper', role: 'Controller' },
+        { player: 'N4RRATE', agent: 'Sova', role: 'Initiator' },
+        { player: 'Zellsis', agent: 'KAY/O', role: 'Initiator' },
+      ],
+      Abyss: [
+        { player: 'zekken', agent: 'Jett', role: 'Duelist' },
+        { player: 'johnqt', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'bang', agent: 'Astra', role: 'Controller' },
+        { player: 'N4RRATE', agent: 'Sova', role: 'Initiator' },
+        { player: 'Zellsis', agent: 'Breach', role: 'Initiator' },
+      ],
+      Corrode: [
+        { player: 'zekken', agent: 'Raze', role: 'Duelist' },
+        { player: 'johnqt', agent: 'Vyse', role: 'Sentinel' },
+        { player: 'bang', agent: 'Omen', role: 'Controller' },
+        { player: 'N4RRATE', agent: 'Fade', role: 'Initiator' },
+        { player: 'Zellsis', agent: 'Breach', role: 'Initiator' },
+      ],
+    }),
     aggressionBias: 14,
     opTendency: 0.72,
     postPistolForceRate: 0.38,
@@ -61,14 +140,7 @@ export const TEAM_PROFILES: TeamProfile[] = [
   {
     name: 'Opponent B (NRG)',
     shortCode: 'NRG',
-    rosters: {
-      Ascent: [
-        { player: 'mada', agent: 'Jett', role: 'Duelist' },
-        { player: 'FNS', agent: 'Killjoy', role: 'Sentinel' },
-        { player: 's0m', agent: 'Omen', role: 'Controller' },
-        { player: 'Ethan', agent: 'KAY/O', role: 'Initiator' },
-        { player: 'Verno', agent: 'Sova', role: 'Initiator' },
-      ],
+    rosters: expandRosters(NRG_BASE, {
       Haven: [
         { player: 'mada', agent: 'Jett', role: 'Duelist' },
         { player: 'FNS', agent: 'Cypher', role: 'Sentinel' },
@@ -83,7 +155,28 @@ export const TEAM_PROFILES: TeamProfile[] = [
         { player: 'Ethan', agent: 'Breach', role: 'Initiator' },
         { player: 'Verno', agent: 'Fade', role: 'Initiator' },
       ],
-    },
+      Bind: [
+        { player: 'mada', agent: 'Raze', role: 'Duelist' },
+        { player: 'FNS', agent: 'Cypher', role: 'Sentinel' },
+        { player: 's0m', agent: 'Brimstone', role: 'Controller' },
+        { player: 'Ethan', agent: 'Skye', role: 'Initiator' },
+        { player: 'Verno', agent: 'Viper', role: 'Controller' },
+      ],
+      Pearl: [
+        { player: 'mada', agent: 'Jett', role: 'Duelist' },
+        { player: 'FNS', agent: 'Killjoy', role: 'Sentinel' },
+        { player: 's0m', agent: 'Astra', role: 'Controller' },
+        { player: 'Ethan', agent: 'KAY/O', role: 'Initiator' },
+        { player: 'Verno', agent: 'Sova', role: 'Initiator' },
+      ],
+      Summit: [
+        { player: 'mada', agent: 'Jett', role: 'Duelist' },
+        { player: 'FNS', agent: 'Cypher', role: 'Sentinel' },
+        { player: 's0m', agent: 'Omen', role: 'Controller' },
+        { player: 'Ethan', agent: 'Breach', role: 'Initiator' },
+        { player: 'Verno', agent: 'Sova', role: 'Initiator' },
+      ],
+    }),
     aggressionBias: -12,
     opTendency: 0.56,
     postPistolForceRate: 0.22,
@@ -92,14 +185,7 @@ export const TEAM_PROFILES: TeamProfile[] = [
   {
     name: 'Opponent C (Fnatic)',
     shortCode: 'FNC',
-    rosters: {
-      Ascent: [
-        { player: 'Derke', agent: 'Jett', role: 'Duelist' },
-        { player: 'Alfajer', agent: 'Killjoy', role: 'Sentinel' },
-        { player: 'Boaster', agent: 'Omen', role: 'Controller' },
-        { player: 'Chronicle', agent: 'KAY/O', role: 'Initiator' },
-        { player: 'Leo', agent: 'Sova', role: 'Initiator' },
-      ],
+    rosters: expandRosters(FNC_BASE, {
       Haven: [
         { player: 'Derke', agent: 'Jett', role: 'Duelist' },
         { player: 'Alfajer', agent: 'Cypher', role: 'Sentinel' },
@@ -114,7 +200,28 @@ export const TEAM_PROFILES: TeamProfile[] = [
         { player: 'Chronicle', agent: 'Viper', role: 'Controller' },
         { player: 'Leo', agent: 'Fade', role: 'Initiator' },
       ],
-    },
+      Icebox: [
+        { player: 'Derke', agent: 'Jett', role: 'Duelist' },
+        { player: 'Alfajer', agent: 'Killjoy', role: 'Sentinel' },
+        { player: 'Boaster', agent: 'Viper', role: 'Controller' },
+        { player: 'Chronicle', agent: 'KAY/O', role: 'Initiator' },
+        { player: 'Leo', agent: 'Sova', role: 'Initiator' },
+      ],
+      Split: [
+        { player: 'Derke', agent: 'Raze', role: 'Duelist' },
+        { player: 'Alfajer', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'Boaster', agent: 'Astra', role: 'Controller' },
+        { player: 'Chronicle', agent: 'Viper', role: 'Controller' },
+        { player: 'Leo', agent: 'Skye', role: 'Initiator' },
+      ],
+      Sunset: [
+        { player: 'Derke', agent: 'Raze', role: 'Duelist' },
+        { player: 'Alfajer', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'Boaster', agent: 'Omen', role: 'Controller' },
+        { player: 'Chronicle', agent: 'Breach', role: 'Initiator' },
+        { player: 'Leo', agent: 'Sova', role: 'Initiator' },
+      ],
+    }),
     aggressionBias: 2,
     opTendency: 0.66,
     postPistolForceRate: 0.3,
@@ -123,14 +230,7 @@ export const TEAM_PROFILES: TeamProfile[] = [
   {
     name: 'Cloud9',
     shortCode: 'C9',
-    rosters: {
-      Ascent: [
-        { player: 'OXY', agent: 'Jett', role: 'Duelist' },
-        { player: 'mitch', agent: 'Killjoy', role: 'Sentinel' },
-        { player: 'v1c', agent: 'Omen', role: 'Controller' },
-        { player: 'Xeppaa', agent: 'KAY/O', role: 'Initiator' },
-        { player: 'moose', agent: 'Sova', role: 'Initiator' },
-      ],
+    rosters: expandRosters(C9_BASE, {
       Haven: [
         { player: 'OXY', agent: 'Jett', role: 'Duelist' },
         { player: 'mitch', agent: 'Cypher', role: 'Sentinel' },
@@ -145,7 +245,28 @@ export const TEAM_PROFILES: TeamProfile[] = [
         { player: 'Xeppaa', agent: 'Viper', role: 'Controller' },
         { player: 'moose', agent: 'Fade', role: 'Initiator' },
       ],
-    },
+      Bind: [
+        { player: 'OXY', agent: 'Raze', role: 'Duelist' },
+        { player: 'mitch', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'v1c', agent: 'Brimstone', role: 'Controller' },
+        { player: 'Xeppaa', agent: 'Skye', role: 'Initiator' },
+        { player: 'moose', agent: 'Viper', role: 'Controller' },
+      ],
+      Fracture: [
+        { player: 'OXY', agent: 'Neon', role: 'Duelist' },
+        { player: 'mitch', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'v1c', agent: 'Brimstone', role: 'Controller' },
+        { player: 'Xeppaa', agent: 'Breach', role: 'Initiator' },
+        { player: 'moose', agent: 'Fade', role: 'Initiator' },
+      ],
+      Sunset: [
+        { player: 'OXY', agent: 'Neon', role: 'Duelist' },
+        { player: 'mitch', agent: 'Cypher', role: 'Sentinel' },
+        { player: 'v1c', agent: 'Omen', role: 'Controller' },
+        { player: 'Xeppaa', agent: 'Breach', role: 'Initiator' },
+        { player: 'moose', agent: 'Sova', role: 'Initiator' },
+      ],
+    }),
     aggressionBias: 18,
     opTendency: 0.76,
     postPistolForceRate: 0.42,
@@ -201,7 +322,7 @@ interface SetupTemplate {
   };
 }
 
-const SETUP_TEMPLATES: Record<MapId, Record<Side, SetupTemplate[]>> = {
+const SETUP_TEMPLATES: Partial<Record<MapId, Record<Side, SetupTemplate[]>>> = {
   Ascent: {
     Defense: [
       {
@@ -637,7 +758,438 @@ const SETUP_TEMPLATES: Record<MapId, Record<Side, SetupTemplate[]>> = {
       },
     ],
   },
+} as Partial<Record<MapId, Record<Side, SetupTemplate[]>>>;
+
+interface MapSeedSpec {
+  aSite: { x: number; y: number; name: string };
+  bSite: { x: number; y: number; name: string };
+  aChoke: { x: number; y: number; name: string };
+  midChoke: { x: number; y: number; name: string };
+  bChoke: { x: number; y: number; name: string };
+  mechanicNote: string;
+  defNames: [string, string, string, string, string];
+  atkNames: [string, string, string, string, string];
+  smokeName: string;
+  reconName: string;
+  trapName: string;
+  flashName: string;
+}
+
+const NEW_MAP_SPECS: Record<Exclude<MapId, 'Ascent' | 'Haven' | 'Lotus'>, MapSeedSpec> = {
+  Abyss: {
+    aSite: { x: 78, y: 31, name: 'A Site' },
+    bSite: { x: 21, y: 31, name: 'B Site' },
+    aChoke: { x: 78, y: 49, name: 'A Main' },
+    midChoke: { x: 50, y: 48, name: 'Mid Bridge' },
+    bChoke: { x: 20, y: 50, name: 'B Main' },
+    mechanicNote: 'outer-wall drop lane',
+    defNames: [
+      'A Tunnel Crossfire + Mid Op',
+      'Aggressive Mid Bridge Crunch',
+      'B Outer Drop Fast Stall',
+      'Double Smoke A Anchor',
+      'Passive Retake Split',
+    ],
+    atkNames: [
+      'A Main Fast Drop Exec',
+      'Mid Library to A Split',
+      'B Main Heavy Plant',
+      'Lurk A Tunnel → Late B',
+      'Default Mid Control Crunch',
+    ],
+    smokeName: 'Astral Nebula',
+    reconName: 'Recon Bolt',
+    trapName: 'Trapwire',
+    flashName: 'Fault Line',
+  },
+  Bind: {
+    aSite: { x: 76, y: 32, name: 'A Site' },
+    bSite: { x: 23, y: 32, name: 'B Site' },
+    aChoke: { x: 70, y: 50, name: 'A Short' },
+    midChoke: { x: 84, y: 42, name: 'Showers / TP' },
+    bChoke: { x: 26, y: 52, name: 'Hookah' },
+    mechanicNote: 'one-way teleporter cue',
+    defNames: [
+      'Showers Control + Hookah Hold',
+      'A Short One-Way TP Trap',
+      'B Long Op + Lamps Anchor',
+      'Aggressive Hookah Crunch',
+      'Double Controller Stall',
+    ],
+    atkNames: [
+      'A Split via Showers TP',
+      'Hookah → B Site Flood',
+      'A Short Exec + Lamps Smoke',
+      'Fake B TP → Fast A Hit',
+      'Slow B Long Default',
+    ],
+    smokeName: 'Sky Smoke',
+    reconName: 'Guiding Light',
+    trapName: 'Trapwire',
+    flashName: 'Trailblazer',
+  },
+  Corrode: {
+    aSite: { x: 78, y: 31, name: 'A Site' },
+    bSite: { x: 20, y: 31, name: 'B Site' },
+    aChoke: { x: 80, y: 48, name: 'A Main' },
+    midChoke: { x: 51, y: 44, name: 'Mid Link' },
+    bChoke: { x: 18, y: 49, name: 'B Main' },
+    mechanicNote: 'Mid → A Link corridor',
+    defNames: [
+      'Mid Link Reclear + A Op',
+      'Salt Basin B Main Stall',
+      'Three-Lane Info Default',
+      'Aggressive A Main Push',
+      'Deep Anchor Retake',
+    ],
+    atkNames: [
+      'Mid Link to A Pinch',
+      'B Main Heavy Execute',
+      'A Main Fast Flood',
+      'B Fake → Mid Link Rotate',
+      'Slow Three-Lane Default',
+    ],
+    smokeName: 'Dark Cover',
+    reconName: 'Haunt',
+    trapName: 'Shear',
+    flashName: 'Fault Line',
+  },
+  Summit: {
+    aSite: { x: 77, y: 30, name: 'A Site' },
+    bSite: { x: 20, y: 30, name: 'B Site' },
+    aChoke: { x: 78, y: 46, name: 'A Ridge' },
+    midChoke: { x: 50, y: 47, name: 'Mid Drop Wall' },
+    bChoke: { x: 20, y: 47, name: 'B Ramp' },
+    mechanicNote: 'droppable wall break audio',
+    defNames: [
+      'Mid Drop Wall Op Hold',
+      'A Ridge Early Drop Break',
+      'B Ramp Double Smoke Stall',
+      'Passive Ridge Retake',
+      'Aggressive Mid Contest',
+    ],
+    atkNames: [
+      'A Wall Drop Fast Hit',
+      'Mid Drop → B Split',
+      'B Ramp Heavy Execute',
+      'A Ridge Fake → Late Mid',
+      'Delayed Wall Break Exec',
+    ],
+    smokeName: 'Dark Cover',
+    reconName: 'Recon Bolt',
+    trapName: 'Trapwire',
+    flashName: 'Fault Line',
+  },
+  Sunset: {
+    aSite: { x: 78, y: 31, name: 'A Site' },
+    bSite: { x: 21, y: 31, name: 'B Site' },
+    aChoke: { x: 78, y: 48, name: 'A Main' },
+    midChoke: { x: 49, y: 52, name: 'Mid Courtyard' },
+    bChoke: { x: 20, y: 50, name: 'B Main' },
+    mechanicNote: 'Market door switch',
+    defNames: [
+      'Mid Courtyard Reclear + B',
+      'Market Door Crossfire',
+      'A Elbow Early Flood',
+      'A Main Double Smoke Hold',
+      'B Boathouse Anchor Op',
+    ],
+    atkNames: [
+      'Mid to B Market Split',
+      'A Main Fast Execute',
+      'B Main Heavy Plant',
+      'Mid Courtyard Default',
+      'Late A Elbow Crunch',
+    ],
+    smokeName: 'Dark Cover',
+    reconName: 'Recon Bolt',
+    trapName: 'Trapwire',
+    flashName: 'Fault Line',
+  },
+  Breeze: {
+    aSite: { x: 79, y: 32, name: 'A Site' },
+    bSite: { x: 19, y: 31, name: 'B Site' },
+    aChoke: { x: 79, y: 49, name: 'A Main' },
+    midChoke: { x: 50, y: 47, name: 'Mid Wood Doors' },
+    bChoke: { x: 18, y: 48, name: 'B Main' },
+    mechanicNote: 'Mid wood doors chute',
+    defNames: [
+      'A Pyramids Op Anchor',
+      'Mid Nest Early Peek',
+      'B Tunnel Fast Stall',
+      'Double Viper Wall Default',
+      'Hall Lurk Lockdown',
+    ],
+    atkNames: [
+      'A Hall + Main Split',
+      'B Main Viper Wall Exec',
+      'Mid Wood Doors to B',
+      'A Cave Fast Flood',
+      'Long-Range Default Pick',
+    ],
+    smokeName: 'Toxic Screen',
+    reconName: 'Recon Bolt',
+    trapName: 'Trapwire',
+    flashName: 'FLASH/drive',
+  },
+  Fracture: {
+    aSite: { x: 77, y: 31, name: 'A Site' },
+    bSite: { x: 22, y: 32, name: 'B Site' },
+    aChoke: { x: 80, y: 46, name: 'A Dish / Drop' },
+    midChoke: { x: 64, y: 50, name: 'A Hall / Rope' },
+    bChoke: { x: 20, y: 48, name: 'B Arcade' },
+    mechanicNote: 'dual spawn zipline cross',
+    defNames: [
+      'A Main + Dish Pinch',
+      'B Arcade Early Fight',
+      'A Rope Aggressive Op',
+      'B Generator Anchor Hold',
+      'Double Zipline Fast Rotate',
+    ],
+    atkNames: [
+      'A Dish + Main Crunch',
+      'B Arcade + Main Split',
+      'Fast A Hall Execute',
+      'Dual Spawn B Flood',
+      'Late Zipline Fake → A',
+    ],
+    smokeName: 'Sky Smoke',
+    reconName: 'Haunt',
+    trapName: 'Trapwire',
+    flashName: 'Fault Line',
+  },
+  Icebox: {
+    aSite: { x: 79, y: 32, name: 'A Site' },
+    bSite: { x: 19, y: 31, name: 'B Site' },
+    aChoke: { x: 79, y: 48, name: 'A Belt' },
+    midChoke: { x: 50, y: 48, name: 'Mid Tube' },
+    bChoke: { x: 19, y: 46, name: 'B Yellow' },
+    mechanicNote: 'A site zipline rail',
+    defNames: [
+      'A Belt Zipline Op Hold',
+      'Mid Boiler Reclear',
+      'B Yellow Fast Stall',
+      'A Pipes Vertical Cross',
+      'Passive Kitchen Anchor',
+    ],
+    atkNames: [
+      'A Belt Zipline Fast Hit',
+      'B Yellow Viper Plant',
+      'Mid Tube → Kitchen Split',
+      'A Pipes Slow Default',
+      'Late B Snowman Pinch',
+    ],
+    smokeName: 'Toxic Screen',
+    reconName: 'Recon Bolt',
+    trapName: 'Turret',
+    flashName: 'FLASH/drive',
+  },
+  Pearl: {
+    aSite: { x: 78, y: 32, name: 'A Site' },
+    bSite: { x: 19, y: 33, name: 'B Site' },
+    aChoke: { x: 78, y: 49, name: 'A Main' },
+    midChoke: { x: 50, y: 46, name: 'Mid Plaza' },
+    bChoke: { x: 18, y: 52, name: 'B Long' },
+    mechanicNote: 'B Long sightline corridor',
+    defNames: [
+      'B Long Screen Op Anchor',
+      'Mid Art Early Contest',
+      'A Main Double Smoke Hold',
+      'Connector Fast Crunch',
+      'Passive B Ramp Retake',
+    ],
+    atkNames: [
+      'B Long Heavy Post-Plant',
+      'Mid Plaza to A Art Split',
+      'A Main Fast Execute',
+      'B Link Fake → A Hit',
+      'Slow Mid Control Default',
+    ],
+    smokeName: 'Astral Nebula',
+    reconName: 'Recon Bolt',
+    trapName: 'Turret',
+    flashName: 'FLASH/drive',
+  },
+  Split: {
+    aSite: { x: 78, y: 31, name: 'A Site' },
+    bSite: { x: 20, y: 31, name: 'B Site' },
+    aChoke: { x: 79, y: 48, name: 'A Main' },
+    midChoke: { x: 50, y: 44, name: 'Mid Vent' },
+    bChoke: { x: 20, y: 50, name: 'B Garage' },
+    mechanicNote: 'Mid Vent rope ascenders',
+    defNames: [
+      'Mid Vent & Mail Crossfire',
+      'A Ramp Aggressive Hold',
+      'B Garage Double Smoke Stall',
+      'Sewer Rope Op Anchor',
+      'Passive Heaven Retake',
+    ],
+    atkNames: [
+      'Mid Vent to A Heaven Split',
+      'B Garage Heavy Flood',
+      'A Main + Ramp Execute',
+      'Mid Mail to B Heaven Split',
+      'Slow Rope Control Default',
+    ],
+    smokeName: 'Dark Cover',
+    reconName: 'Haunt',
+    trapName: 'Trapwire',
+    flashName: 'Guiding Light',
+  },
 };
+
+function buildTemplatesForSpec(spec: MapSeedSpec): Record<Side, SetupTemplate[]> {
+  const { aSite, bSite, aChoke, midChoke, bChoke, mechanicNote } = spec;
+  return {
+    Defense: [
+      {
+        name: spec.defNames[0],
+        zone: `${aChoke.name} & ${midChoke.name}`,
+        counterHint: `Default recon into ${aChoke.name}, then pressure ${midChoke.name} after initial smoke fades around 1:10`,
+        baseWinRate: 0.62,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: aChoke.x, y: aChoke.y - 2, time: 92, duration: 15, zone: aChoke.name },
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: midChoke.x, y: midChoke.y + 1, time: 86, duration: 15, zone: midChoke.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: aChoke.x - 1, y: aChoke.y + 6, time: 94, duration: 5, zone: aChoke.name },
+          { role: 'Sentinel', abilityName: spec.trapName, type: 'Trap', x: bSite.x, y: bSite.y + 4, time: 96, duration: 35, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: aChoke.x - 4, y: aChoke.y, time: 65, duration: 3, zone: aChoke.name },
+        ],
+        sightline: { x1: aSite.x - 4, y1: aSite.y - 4, x2: aChoke.x, y2: aChoke.y + 5, label: `${aSite.name} to ${aChoke.name}`, aggression: 44, holdStart: 90 },
+        duelZone: { x1: aSite.x - 2, y1: aSite.y, x2: aChoke.x, y2: aChoke.y, zone: aChoke.name, time: 69 },
+      },
+      {
+        name: spec.defNames[1],
+        zone: midChoke.name,
+        counterHint: `Pre-aim ${midChoke.name} early and exploit ${mechanicNote} timing before rotation settles`,
+        baseWinRate: 0.56,
+        utility: [
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: midChoke.x + 2, y: midChoke.y, time: 91, duration: 3, zone: midChoke.name },
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: midChoke.x - 3, y: midChoke.y + 6, time: 88, duration: 15, zone: midChoke.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: midChoke.x, y: midChoke.y + 3, time: 82, duration: 5, zone: midChoke.name },
+          { role: 'Sentinel', abilityName: spec.trapName, type: 'Trap', x: bChoke.x, y: bChoke.y - 4, time: 95, duration: 32, zone: bChoke.name },
+        ],
+        sightline: { x1: midChoke.x + 3, y1: midChoke.y - 11, x2: midChoke.x - 2, y2: midChoke.y + 10, label: `${midChoke.name} Op Line`, aggression: 76, holdStart: 92 },
+        duelZone: { x1: midChoke.x + 2, y1: midChoke.y - 6, x2: midChoke.x - 2, y2: midChoke.y + 6, zone: midChoke.name, time: 81 },
+      },
+      {
+        name: spec.defNames[2],
+        zone: bChoke.name,
+        counterHint: `Punish weak ${aChoke.name} anchor between 1:18–1:02 while utility commits to ${bChoke.name}`,
+        baseWinRate: 0.59,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: bChoke.x, y: bChoke.y - 3, time: 91, duration: 15, zone: bChoke.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: bChoke.x + 2, y: bChoke.y + 5, time: 88, duration: 5, zone: bChoke.name },
+          { role: 'Sentinel', abilityName: spec.trapName, type: 'Trap', x: aSite.x, y: aSite.y + 3, time: 96, duration: 35, zone: aSite.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: bChoke.x + 3, y: bChoke.y - 1, time: 62, duration: 3, zone: bChoke.name },
+        ],
+        sightline: { x1: bSite.x + 2, y1: bSite.y - 3, x2: bChoke.x, y2: bChoke.y + 6, label: `${bSite.name} to ${bChoke.name}`, aggression: 52, holdStart: 89 },
+        duelZone: { x1: bSite.x + 1, y1: bSite.y + 2, x2: bChoke.x, y2: bChoke.y, zone: bChoke.name, time: 64 },
+      },
+      {
+        name: spec.defNames[3],
+        zone: aSite.name,
+        counterHint: `Flash out of ${aChoke.name} at 0:54 to force solo Sentinel off-angle before rotate arrives`,
+        baseWinRate: 0.54,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: aChoke.x, y: aChoke.y, time: 85, duration: 15, zone: aChoke.name },
+          { role: 'Sentinel', abilityName: spec.trapName, type: 'Trap', x: aSite.x, y: aSite.y + 4, time: 95, duration: 40, zone: aSite.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: midChoke.x, y: midChoke.y, time: 72, duration: 5, zone: midChoke.name },
+        ],
+        sightline: { x1: aSite.x, y1: aSite.y - 5, x2: aChoke.x, y2: aChoke.y + 4, label: `${aSite.name} Anchor`, aggression: 34, holdStart: 86 },
+        duelZone: { x1: aSite.x, y1: aSite.y + 2, x2: aChoke.x, y2: aChoke.y - 2, zone: aSite.name, time: 58 },
+      },
+      {
+        name: spec.defNames[4],
+        zone: `${bSite.name} & ${midChoke.name}`,
+        counterHint: `Save post-plant utility and overwhelm early retake path via ${midChoke.name}`,
+        baseWinRate: 0.49,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: bChoke.x, y: bChoke.y, time: 68, duration: 15, zone: bChoke.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: bSite.x + 2, y: bSite.y + 2, time: 48, duration: 3, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: bSite.x, y: bSite.y - 1, time: 44, duration: 5, zone: bSite.name },
+        ],
+        sightline: { x1: bSite.x + 4, y1: bSite.y - 6, x2: bChoke.x, y2: bChoke.y + 2, label: `${bSite.name} Retake Op`, aggression: 28, holdStart: 78 },
+        duelZone: { x1: bSite.x + 2, y1: bSite.y, x2: bChoke.x, y2: bChoke.y - 2, zone: bSite.name, time: 47 },
+      },
+    ],
+    Attack: [
+      {
+        name: spec.atkNames[0],
+        zone: aSite.name,
+        counterHint: `Anchor ${aSite.name} with early stall smoke on ${aChoke.name} and watch ${mechanicNote}`,
+        baseWinRate: 0.6,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: aSite.x - 4, y: aSite.y - 6, time: 81, duration: 15, zone: aSite.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: aSite.x, y: aSite.y, time: 79, duration: 5, zone: aSite.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: aChoke.x - 2, y: aChoke.y - 4, time: 76, duration: 3, zone: aChoke.name },
+          { role: 'Sentinel', abilityName: spec.trapName, type: 'Trap', x: bChoke.x + 6, y: bChoke.y + 12, time: 92, duration: 50, zone: bChoke.name },
+        ],
+        sightline: { x1: aChoke.x, y1: aChoke.y + 10, x2: aSite.x, y2: aSite.y - 3, label: `${aChoke.name} Entry Op`, aggression: 74, holdStart: 88 },
+        duelZone: { x1: aChoke.x, y1: aChoke.y - 3, x2: aSite.x, y2: aSite.y + 2, zone: aSite.name, time: 75 },
+      },
+      {
+        name: spec.atkNames[1],
+        zone: `${midChoke.name} & ${bSite.name}`,
+        counterHint: `Fight ${midChoke.name} early with info utility to deny split pincer around 1:05`,
+        baseWinRate: 0.58,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: midChoke.x, y: midChoke.y - 6, time: 68, duration: 15, zone: midChoke.name },
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: bSite.x + 4, y: bSite.y - 5, time: 64, duration: 15, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: bSite.x, y: bSite.y + 1, time: 61, duration: 5, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: midChoke.x - 3, y: midChoke.y - 2, time: 59, duration: 3, zone: midChoke.name },
+        ],
+        sightline: { x1: midChoke.x, y1: midChoke.y + 10, x2: bSite.x + 4, y2: bSite.y + 1, label: `${midChoke.name} Split Op`, aggression: 60, holdStart: 84 },
+        duelZone: { x1: midChoke.x - 2, y1: midChoke.y - 3, x2: bSite.x + 3, y2: bSite.y + 2, zone: bSite.name, time: 60 },
+      },
+      {
+        name: spec.atkNames[2],
+        zone: bSite.name,
+        counterHint: `Play anti-flash off ${bSite.name} cover and trigger ${mechanicNote} retake flank`,
+        baseWinRate: 0.57,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: bSite.x + 2, y: bSite.y - 7, time: 72, duration: 15, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: bSite.x, y: bSite.y + 2, time: 70, duration: 5, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: bChoke.x, y: bChoke.y - 5, time: 68, duration: 3, zone: bChoke.name },
+        ],
+        sightline: { x1: bChoke.x, y1: bChoke.y + 11, x2: bSite.x, y2: bSite.y, label: `${bChoke.name} to ${bSite.name}`, aggression: 54, holdStart: 85 },
+        duelZone: { x1: bChoke.x, y1: bChoke.y - 4, x2: bSite.x, y2: bSite.y + 3, zone: bSite.name, time: 67 },
+      },
+      {
+        name: spec.atkNames[3],
+        zone: aChoke.name,
+        counterHint: `Keep flank sentinel trap on ${aChoke.name} lobby so fake rotate gets punished`,
+        baseWinRate: 0.55,
+        utility: [
+          { role: 'Sentinel', abilityName: spec.trapName, type: 'Trap', x: aChoke.x - 4, y: aChoke.y + 12, time: 91, duration: 55, zone: aChoke.name },
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: aChoke.x, y: aChoke.y, time: 70, duration: 15, zone: aChoke.name },
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: bSite.x, y: bSite.y - 6, time: 45, duration: 15, zone: bSite.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: bSite.x, y: bSite.y + 2, time: 42, duration: 5, zone: bSite.name },
+        ],
+        sightline: { x1: aChoke.x, y1: aChoke.y + 9, x2: aChoke.x, y2: aSite.y + 6, label: `${aChoke.name} Hold Op`, aggression: 38, holdStart: 80 },
+        duelZone: { x1: bChoke.x + 2, y1: bChoke.y - 3, x2: bSite.x, y2: bSite.y + 3, zone: bSite.name, time: 41 },
+      },
+      {
+        name: spec.atkNames[4],
+        zone: midChoke.name,
+        counterHint: `Deny slow default by reclearing ${midChoke.name} right at 0:55 with paired flash`,
+        baseWinRate: 0.51,
+        utility: [
+          { role: 'Controller', abilityName: spec.smokeName, type: 'Smoke', x: midChoke.x, y: midChoke.y - 2, time: 52, duration: 15, zone: midChoke.name },
+          { role: 'Initiator', abilityName: spec.reconName, type: 'Recon', x: midChoke.x, y: midChoke.y + 4, time: 49, duration: 5, zone: midChoke.name },
+          { role: 'Initiator', abilityName: spec.flashName, type: 'Flash', x: aChoke.x, y: aChoke.y - 2, time: 44, duration: 3, zone: aChoke.name },
+        ],
+        sightline: { x1: midChoke.x, y1: midChoke.y + 12, x2: midChoke.x, y2: midChoke.y - 8, label: `${midChoke.name} Default`, aggression: 42, holdStart: 79 },
+        duelZone: { x1: midChoke.x, y1: midChoke.y + 2, x2: midChoke.x, y2: midChoke.y - 6, zone: midChoke.name, time: 48 },
+      },
+    ],
+  };
+}
+
+for (const [mId, spec] of Object.entries(NEW_MAP_SPECS) as Array<
+  [Exclude<MapId, 'Ascent' | 'Haven' | 'Lotus'>, MapSeedSpec]
+>) {
+  SETUP_TEMPLATES[mId] = buildTemplatesForSpec(spec);
+}
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -658,7 +1210,7 @@ function buildMatch(
   const rng = mulberry32(1000 + index * 97 + map.charCodeAt(0) * 13);
   const roster = teamProfile.rosters[map];
   const oppRoster = opponentProfile.rosters[map];
-  const mapCode = map.slice(0, 3).toUpperCase();
+  const mapCode = MAP_METADATA[map].code;
   const matchId = `GRID-${mapCode}-${2601 + index}`;
   const duelist = getAgentForRole(roster, 'Duelist');
 
@@ -687,7 +1239,7 @@ function buildMatch(
   let oppWins = 0;
 
   const rounds: GridRound[] = roundSchedule.map((slot, rIdx) => {
-    const templates = SETUP_TEMPLATES[map][slot.side];
+    const templates = SETUP_TEMPLATES[map]![slot.side];
     // Weight the first 3 setups higher so repeated defaults naturally emerge
     const roll = rng();
     const tIdx = roll < 0.34 ? 0 : roll < 0.6 ? 1 : roll < 0.8 ? 2 : roll < 0.91 ? 3 : 4;
@@ -867,23 +1419,42 @@ function buildMatch(
 
 const [SEN, NRG, FNC, C9] = TEAM_PROFILES;
 
-export const SAMPLE_GRID_MATCHES: GridMatch[] = [
-  // Ascent (4 matches)
-  buildMatch(0, 'Ascent', SEN, C9, 'VCT Americas Kickoff 2026', '2026-02-14'),
-  buildMatch(1, 'Ascent', NRG, SEN, 'VCT Americas Stage 1', '2026-03-08'),
-  buildMatch(2, 'Ascent', FNC, C9, 'VCT Masters Bangkok', '2026-03-22'),
-  buildMatch(3, 'Ascent', C9, NRG, 'VCT Americas Stage 1', '2026-04-04'),
-  // Haven (4 matches)
-  buildMatch(4, 'Haven', SEN, FNC, 'VCT Masters Bangkok', '2026-03-19'),
-  buildMatch(5, 'Haven', NRG, C9, 'VCT Americas Stage 1', '2026-04-11'),
-  buildMatch(6, 'Haven', FNC, SEN, 'VCT Champions Qualifier', '2026-05-02'),
-  buildMatch(7, 'Haven', C9, FNC, 'VCT Masters Toronto', '2026-06-14'),
-  // Lotus (4 matches)
-  buildMatch(8, 'Lotus', SEN, NRG, 'VCT Americas Stage 2', '2026-07-05'),
-  buildMatch(9, 'Lotus', NRG, FNC, 'VCT Masters Toronto', '2026-06-17'),
-  buildMatch(10, 'Lotus', FNC, NRG, 'VCT EMEA Stage 2', '2026-07-12'),
-  buildMatch(11, 'Lotus', C9, SEN, 'VCT Americas Playoffs', '2026-07-26'),
+const VCT_EVENTS = [
+  'VCT Americas Kickoff 2026',
+  'VCT Americas Stage 1',
+  'VCT Masters Bangkok',
+  'VCT Masters Toronto',
+  'VCT EMEA Stage 2',
+  'VCT Champions Qualifier',
+  'VCT Americas Playoffs',
 ];
 
-export const ALL_MAPS: MapId[] = ['Ascent', 'Haven', 'Lotus'];
+const VCT_DATES = [
+  '2026-02-14',
+  '2026-03-08',
+  '2026-03-22',
+  '2026-04-11',
+  '2026-05-02',
+  '2026-06-14',
+  '2026-07-05',
+  '2026-07-26',
+];
+
+// Generate 52 pro-style GRID matches (13 official maps x 4 teams)
+export const SAMPLE_GRID_MATCHES: GridMatch[] = ALL_MAPS.flatMap((mapId, mIdx) => {
+  const matchups: Array<[TeamProfile, TeamProfile]> = [
+    [SEN, C9],
+    [NRG, SEN],
+    [FNC, C9],
+    [C9, NRG],
+  ];
+  return matchups.map(([teamP, oppP], tIdx) => {
+    const idx = mIdx * 4 + tIdx;
+    const event = VCT_EVENTS[idx % VCT_EVENTS.length];
+    const date = VCT_DATES[idx % VCT_DATES.length];
+    return buildMatch(idx, mapId, teamP, oppP, event, date);
+  });
+});
+
+export { ALL_MAPS, ACTIVE_POOL_MAPS, CLASSIC_MAPS };
 export const DEFAULT_TEAMS: string[] = TEAM_PROFILES.map((t) => t.name);

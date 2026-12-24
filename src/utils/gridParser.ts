@@ -8,6 +8,7 @@ import {
   Side,
   UtilityEvent,
 } from '../types/grid';
+import { ALL_MAPS, MAP_METADATA } from '../data/maps';
 
 export interface ParseResult {
   ok: boolean;
@@ -16,7 +17,7 @@ export interface ParseResult {
   summary?: string;
 }
 
-const VALID_MAPS = new Set<MapId>(['Ascent', 'Haven', 'Lotus']);
+const VALID_MAPS = new Set<MapId>(ALL_MAPS);
 const VALID_SIDES = new Set<Side>(['Defense', 'Attack']);
 const VALID_BUYS = new Set<BuyType>(['Full Buy', 'Eco', 'Pistol']);
 const VALID_ABILITIES = new Set<AbilityType>(['Smoke', 'Recon', 'Trap', 'Flash']);
@@ -27,9 +28,8 @@ function clamp(n: number, min: number, max: number): number {
 
 function normalizeMap(raw: unknown): MapId {
   const s = String(raw ?? '').trim().toLowerCase();
-  if (s.includes('haven')) return 'Haven';
-  if (s.includes('lotus')) return 'Lotus';
-  return 'Ascent';
+  const match = ALL_MAPS.find((m) => s.includes(m.toLowerCase()));
+  return match ?? 'Ascent';
 }
 
 function normalizeSide(raw: unknown): Side {
@@ -335,10 +335,9 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
 /** Creates a realistic demo GRID match for instant 1-click testing inside the Upload modal */
 export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'Ascent'): GridMatch {
   const tag = 901 + existingCustomCount;
-  const mapCode = map.slice(0, 3).toUpperCase();
-  const matchId = `GRID-${mapCode}-DEMO-${tag}`;
-  const isHaven = map === 'Haven';
-  const isLotus = map === 'Lotus';
+  const meta = MAP_METADATA[map] ?? MAP_METADATA.Ascent;
+  const matchId = `GRID-${meta.code}-DEMO-${tag}`;
+  const [primaryAnchor, midAnchor] = meta.anchors;
 
   const makeRound = (
     num: number,
@@ -350,8 +349,8 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
     zone: string
   ): GridRound => {
     const roundId = `${matchId}-R${String(num).padStart(2, '0')}`;
-    const utilX = isHaven ? (side === 'Defense' ? 85 : 75) : isLotus ? 79 : 77;
-    const utilY = isHaven ? 48 : isLotus ? 45 : 44;
+    const utilX = side === 'Defense' ? primaryAnchor.x : Math.max(12, primaryAnchor.x - 2);
+    const utilY = primaryAnchor.y;
 
     return {
       roundId,
@@ -374,11 +373,11 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
             holdStart: 91,
             aggressionScore: side === 'Defense' ? 79 : 66,
             sightline: {
-              x1: isHaven ? 83 : isLotus ? 79 : 72,
-              y1: isHaven ? 26 : isLotus ? 26 : 22,
-              x2: isHaven ? 86 : isLotus ? 80 : 78,
-              y2: isHaven ? 64 : isLotus ? 60 : 54,
-              label: isHaven ? 'A Site to A Long' : isLotus ? 'A Site to Rubble' : 'Heaven to A Main',
+              x1: primaryAnchor.x - 2,
+              y1: 26,
+              x2: primaryAnchor.x,
+              y2: Math.min(68, primaryAnchor.y + 10),
+              label: `A Site to ${primaryAnchor.zone}`,
             },
           }
         : undefined,
@@ -401,8 +400,8 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
           player: 'artzin',
           abilityName: 'Recon Bolt',
           type: 'Recon',
-          x: isHaven ? 84 : isLotus ? 80 : 78,
-          y: 58,
+          x: primaryAnchor.x,
+          y: Math.min(68, primaryAnchor.y + 8),
           timestamp: 87,
           duration: 5,
           zone,
@@ -413,20 +412,20 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
           player: 'xenom',
           abilityName: 'FLASH/drive',
           type: 'Flash',
-          x: isHaven ? 69 : isLotus ? 50 : 54,
-          y: 49,
+          x: midAnchor.x,
+          y: midAnchor.y,
           timestamp: 62,
           duration: 3,
-          zone: 'Mid',
+          zone: midAnchor.zone,
         },
       ],
       duels: [
         {
           id: `${roundId}-D1`,
-          x1: isHaven ? 84 : isLotus ? 79 : 74,
+          x1: primaryAnchor.x - 1,
           y1: 31,
           x2: utilX,
-          y2: 52,
+          y2: Math.min(62, primaryAnchor.y + 4),
           player: withOp ? 'aspas' : 'xenom',
           agent: withOp ? 'Jett' : 'KAY/O',
           opponentPlayer: 'OXY',
@@ -441,7 +440,7 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
     };
   };
 
-  const mainZone = isHaven ? 'A Long' : isLotus ? 'A Rubble' : 'A Main';
+  const mainZone = primaryAnchor.zone;
 
   return {
     matchId,

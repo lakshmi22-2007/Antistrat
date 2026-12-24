@@ -10,7 +10,13 @@ import {
   Users,
 } from 'lucide-react';
 import { MAP_GEOMETRIES } from '../data/mapGeometry';
-import { ALL_MAPS } from '../data/sampleMatches';
+import {
+  ACTIVE_POOL_MAPS,
+  ALL_MAPS,
+  CLASSIC_MAPS,
+  getMapPoolLabel,
+  isActivePool,
+} from '../data/maps';
 import { GridMatch, MapId, Side } from '../types/grid';
 import { computeAnalytics, formatRoundTime } from '../utils/analytics';
 import { getAgentColor, getAgentInitials } from '../utils/timeline';
@@ -128,8 +134,9 @@ export function ValorantHomeView({
   onOpenMap,
   onOpenUpload,
 }: ValorantHomeViewProps) {
-  const [archiveMapFilter, setArchiveMapFilter] = useState<'All' | MapId>('All');
+  const [archiveMapFilter, setArchiveMapFilter] = useState<'All' | 'Active Pool' | 'Classic' | MapId>('All');
   const [archiveTeamFilter, setArchiveTeamFilter] = useState<string>('All');
+  const [poolScope, setPoolScope] = useState<'Active' | 'All'>('All');
 
   // Resolve the active lobby team (never 'All' so 5 roster banners are always populated)
   const lobbyTeam = activeTeam === 'All' ? teams[0] ?? 'Opponent A (Sentinels)' : activeTeam;
@@ -191,20 +198,31 @@ export function ValorantHomeView({
     });
   }, [lobbyMatch, lobbyAnalytics]);
 
-  const mapIndex = ALL_MAPS.indexOf(activeMap);
+  const poolMaps = poolScope === 'Active' ? ACTIVE_POOL_MAPS : ALL_MAPS;
+  const activePoolIndex = poolMaps.indexOf(activeMap);
   const totalRounds = useMemo(
     () => allMatches.reduce((sum, m) => sum + m.rounds.length, 0),
     [allMatches]
   );
 
   const cycleMap = (dir: -1 | 1) => {
-    const nextIdx = (mapIndex + dir + ALL_MAPS.length) % ALL_MAPS.length;
-    onSelectLobbyContext({ map: ALL_MAPS[nextIdx] });
+    const baseIdx = activePoolIndex >= 0 ? activePoolIndex : 0;
+    const nextIdx = (baseIdx + dir + poolMaps.length) % poolMaps.length;
+    onSelectLobbyContext({ map: poolMaps[nextIdx] });
   };
 
   const filteredMatches = useMemo(() => {
     return allMatches.filter((m) => {
-      if (archiveMapFilter !== 'All' && m.map !== archiveMapFilter) return false;
+      if (archiveMapFilter === 'Active Pool' && !isActivePool(m.map)) return false;
+      if (archiveMapFilter === 'Classic' && isActivePool(m.map)) return false;
+      if (
+        archiveMapFilter !== 'All' &&
+        archiveMapFilter !== 'Active Pool' &&
+        archiveMapFilter !== 'Classic' &&
+        m.map !== archiveMapFilter
+      ) {
+        return false;
+      }
       if (archiveTeamFilter !== 'All' && m.team !== archiveTeamFilter) return false;
       return true;
     });
@@ -254,26 +272,44 @@ export function ValorantHomeView({
               </div>
             </button>
 
-            {/* Quick Map Switch Buttons */}
-            <div className="grid grid-cols-3 border border-[#ECE8E1]/15 bg-[#0C1219]/80">
-              {ALL_MAPS.map((mapId) => {
-                const active = activeMap === mapId;
-                return (
-                  <button
-                    key={mapId}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onSelectLobbyContext({ map: mapId })}
-                    className={`py-1.5 font-display text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
-                      active
-                        ? 'bg-[#ECE8E1] text-[#0D1219]'
-                        : 'text-[#8B9BB4] hover:bg-[#192836] hover:text-white'
-                    }`}
-                  >
-                    {mapId}
-                  </button>
-                );
-              })}
+            {/* Grouped 13-Map Selector + Pool Badge */}
+            <div className="border border-[#ECE8E1]/18 bg-[#0C1219]/88 p-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="lobby-map-select" className="font-mono text-[9.5px] uppercase tracking-wider text-[#8B9BB4]">
+                  Map ({ALL_MAPS.length})
+                </label>
+                <span
+                  className={`px-1.5 py-0.5 font-mono text-[8.5px] font-bold uppercase tracking-wider border ${
+                    isActivePool(activeMap)
+                      ? 'border-[#1EE0B2]/50 bg-[#1EE0B2]/12 text-[#1EE0B2]'
+                      : 'border-[#E8C362]/45 bg-[#E8C362]/10 text-[#E8C362]'
+                  }`}
+                >
+                  {getMapPoolLabel(activeMap)}
+                </span>
+              </div>
+              <select
+                id="lobby-map-select"
+                aria-label="Lobby map selection"
+                value={activeMap}
+                onChange={(e) => onSelectLobbyContext({ map: e.target.value as MapId })}
+                className="w-full h-[30px] border border-[#ECE8E1]/20 bg-[#0F1923] px-2 font-display text-sm font-bold uppercase tracking-[0.06em] text-[#ECE8E1] focus:border-[#1EE0B2]"
+              >
+                <optgroup label={`Active Competitive Pool (${ACTIVE_POOL_MAPS.length})`}>
+                  {ACTIVE_POOL_MAPS.map((mapId) => (
+                    <option key={mapId} value={mapId}>
+                      {mapId}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={`Classic / Out of Rotation (${CLASSIC_MAPS.length})`}>
+                  {CLASSIC_MAPS.map((mapId) => (
+                    <option key={mapId} value={mapId}>
+                      {mapId}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
             </div>
 
             {/* Essential non-duplicate lobby controls */}
@@ -513,7 +549,7 @@ export function ValorantHomeView({
                 </div>
                 <div className="space-y-1 font-mono text-[10.5px] tabular-nums">
                   <div className="text-[#8B9BB4]">
-                    Def WR:{' '}
+                    {activeSide === 'Defense' ? 'Def WR:' : 'Atk WR:'}{' '}
                     <span className="font-bold text-[#1EE0B2]">
                       {lobbyAnalytics.overallWinRatePct}%
                     </span>
@@ -533,18 +569,37 @@ export function ValorantHomeView({
                 </div>
               </div>
 
-              <div className="mt-2.5 flex justify-center gap-1.5">
-                {ALL_MAPS.map((mId) => (
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#ECE8E1]/10 pt-2">
+                <div className="inline-flex border border-[#ECE8E1]/15 bg-[#080D14]">
                   <button
-                    key={mId}
                     type="button"
-                    aria-label={`Select ${mId}`}
-                    onClick={() => onSelectLobbyContext({ map: mId })}
-                    className={`h-1.5 transition-all ${
-                      mId === activeMap ? 'w-5 bg-[#1EE0B2]' : 'w-1.5 bg-[#ECE8E1]/30 hover:bg-[#ECE8E1]/60'
+                    aria-pressed={poolScope === 'Active'}
+                    onClick={() => {
+                      setPoolScope('Active');
+                      if (!isActivePool(activeMap)) {
+                        onSelectLobbyContext({ map: ACTIVE_POOL_MAPS[0] });
+                      }
+                    }}
+                    className={`px-2 py-0.5 font-mono text-[9.5px] uppercase transition-colors ${
+                      poolScope === 'Active' ? 'bg-[#1EE0B2] font-bold text-[#0B131B]' : 'text-[#8B9BB4] hover:text-white'
                     }`}
-                  />
-                ))}
+                  >
+                    Active ({ACTIVE_POOL_MAPS.length})
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={poolScope === 'All'}
+                    onClick={() => setPoolScope('All')}
+                    className={`px-2 py-0.5 font-mono text-[9.5px] uppercase transition-colors ${
+                      poolScope === 'All' ? 'bg-[#ECE8E1] font-bold text-[#0B131B]' : 'text-[#8B9BB4] hover:text-white'
+                    }`}
+                  >
+                    All ({ALL_MAPS.length})
+                  </button>
+                </div>
+                <span className="font-mono text-[10px] text-[#8B9BB4] tabular-nums">
+                  {activePoolIndex >= 0 ? activePoolIndex + 1 : 1} / {poolMaps.length}
+                </span>
               </div>
             </div>
 
@@ -633,28 +688,30 @@ export function ValorantHomeView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
+            <select
               aria-label="Filter matches by map"
-              className="flex border border-[#ECE8E1]/15 bg-[#0F1923]"
+              value={archiveMapFilter}
+              onChange={(e) => setArchiveMapFilter(e.target.value as 'All' | 'Active Pool' | 'Classic' | MapId)}
+              className="h-[28px] border border-[#1EE0B2]/35 bg-[#0F1923] px-2 font-mono text-[11px] text-[#ECE8E1]"
             >
-              {(['All', ...ALL_MAPS] as Array<'All' | MapId>).map((mId) => {
-                const active = archiveMapFilter === mId;
-                return (
-                  <button
-                    key={mId}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setArchiveMapFilter(mId)}
-                    className={`px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider transition-colors ${
-                      active ? 'bg-[#1EE0B2] text-[#0B131B]' : 'text-[#8B9BB4] hover:text-white'
-                    }`}
-                  >
+              <option value="All">All Maps ({ALL_MAPS.length})</option>
+              <option value="Active Pool">Active Pool Only ({ACTIVE_POOL_MAPS.length})</option>
+              <option value="Classic">Classic Maps Only ({CLASSIC_MAPS.length})</option>
+              <optgroup label={`Active Competitive Pool (${ACTIVE_POOL_MAPS.length})`}>
+                {ACTIVE_POOL_MAPS.map((mId) => (
+                  <option key={mId} value={mId}>
                     {mId}
-                  </button>
-                );
-              })}
-            </div>
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={`Classic / Out of Rotation (${CLASSIC_MAPS.length})`}>
+                {CLASSIC_MAPS.map((mId) => (
+                  <option key={mId} value={mId}>
+                    {mId}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
 
             <select
               aria-label="Filter matches by team"
@@ -702,14 +759,25 @@ export function ValorantHomeView({
                     className="cursor-pointer transition-colors hover:bg-[#1EE0B2]/10"
                   >
                     <td className="py-2.5 px-3">
-                      <span className="font-display text-sm font-bold uppercase tracking-wider text-[#1EE0B2]">
-                        {m.map}
-                      </span>
-                      {m.isCustomUpload && (
-                        <span className="ml-2 border border-[#E8C362]/50 bg-[#E8C362]/10 px-1 py-0.5 font-mono text-[9px] uppercase text-[#E8C362]">
-                          Uploaded
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-display text-sm font-bold uppercase tracking-wider text-[#1EE0B2]">
+                          {m.map}
                         </span>
-                      )}
+                        <span
+                          className={`px-1 py-0.5 font-mono text-[8.5px] uppercase tracking-wider border ${
+                            isActivePool(m.map)
+                              ? 'border-[#1EE0B2]/35 text-[#1EE0B2]/90'
+                              : 'border-[#E8C362]/35 text-[#E8C362]/90'
+                          }`}
+                        >
+                          {isActivePool(m.map) ? 'Active' : 'Classic'}
+                        </span>
+                        {m.isCustomUpload && (
+                          <span className="border border-[#E8C362]/50 bg-[#E8C362]/10 px-1 py-0.5 font-mono text-[8.5px] uppercase text-[#E8C362]">
+                            Uploaded
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-2.5 px-3">
                       <div className="font-semibold text-[#ECE8E1]">

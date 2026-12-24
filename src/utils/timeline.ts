@@ -46,6 +46,8 @@ export const AGENT_COLORS: Record<string, string> = {
   Cypher: '#E2E8F0',
   Killjoy: '#FACC15',
   Vyse: '#C084FC',
+  Astra: '#A78BFA',
+  Skye: '#6EE7B7',
 };
 
 export function getAgentColor(agent: string): string {
@@ -141,9 +143,17 @@ export function buildRosterEconRows(
   rounds: GridRound[],
   matches: GridMatch[],
   teamFilter: string,
-  primaryOpPlayer: string
+  primaryOpPlayer: string,
+  mapFilter?: string
 ): RoundTablePlayerRow[] {
-  const sourceMatch = matches.find((m) => (teamFilter === 'All' ? true : m.team === teamFilter)) ?? matches[0];
+  const sourceMatch =
+    matches.find(
+      (m) =>
+        (mapFilter ? m.map === mapFilter : true) &&
+        (teamFilter === 'All' ? true : m.team === teamFilter)
+    ) ??
+    matches.find((m) => (teamFilter === 'All' ? true : m.team === teamFilter)) ??
+    matches[0];
   const roster = sourceMatch?.roster ?? [];
   const evalRounds = focusedRound ? [focusedRound] : rounds;
 

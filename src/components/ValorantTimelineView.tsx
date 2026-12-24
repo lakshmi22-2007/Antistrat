@@ -54,7 +54,8 @@ export function ValorantTimelineView({
     analytics.rounds,
     allMatches,
     filters.team,
-    analytics.operatorStats.primaryOpPlayer
+    analytics.operatorStats.primaryOpPlayer,
+    filters.map
   );
 
   const avgLoadout =

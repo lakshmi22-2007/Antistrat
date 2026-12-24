@@ -1,4 +1,5 @@
 import { ComputedAnalytics, FilterState } from '../types/grid';
+import { getMapPoolLabel } from '../data/maps';
 import { formatRoundTime } from './analytics';
 
 export function generateCoachBriefMarkdown(
@@ -14,7 +15,7 @@ export function generateCoachBriefMarkdown(
   const lines: string[] = [
     `# AntiStrat.gg — Pre-Match Tactical Coach Brief`,
     ``,
-    `**Matchup Scope:** ${teamLabel} (${filters.side}) · **Map:** ${filters.map} · **Buy Type:** ${filters.buyType} · **Focus Player:** ${playerLabel}`,
+    `**Matchup Scope:** ${teamLabel} (${filters.side}) · **Map:** ${filters.map} (${getMapPoolLabel(filters.map)}) · **Buy Type:** ${filters.buyType} · **Focus Player:** ${playerLabel}`,
     `**Sample Size:** ${matchesCount} matches · ${rounds.length} rounds · **Scouted Win Rate:** ${analytics.overallWinRatePct}%`,
     `**Generated:** ${new Date().toISOString().slice(0, 10)} · Source: GRID Telemetry Engine (AntiStrat.gg)`,
     ``,

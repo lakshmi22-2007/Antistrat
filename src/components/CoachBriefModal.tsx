@@ -1,6 +1,7 @@
 import { Check, Copy, Download, Printer, X } from 'lucide-react';
 import { useState } from 'react';
 import { ComputedAnalytics, FilterState } from '../types/grid';
+import { getMapPoolLabel } from '../data/maps';
 import { formatRoundTime } from '../utils/analytics';
 import { generateCoachBriefMarkdown } from '../utils/exportBrief';
 
@@ -140,7 +141,7 @@ export function CoachBriefModal({
                 </span>
               </div>
               <h3 className="mt-1 text-lg font-bold leading-snug text-slate-900">
-                {teamLabel} — {filters.map} ({filters.side})
+                {teamLabel} — {filters.map} ({getMapPoolLabel(filters.map)} · {filters.side})
               </h3>
               <p className="mt-0.5 font-mono text-[11px] leading-relaxed text-slate-600">
                 Buy Filter: {filters.buyType} · Focus: {playerLabel} · Sample: {matchesCount}{' '}

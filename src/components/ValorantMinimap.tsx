@@ -48,14 +48,16 @@ const ABILITY_META: Record<AbilityType, { color: string; label: string }> = {
   Flash: { color: '#FDE047', label: 'Flash' },
 };
 
-function opacityAtClock(eventSec: number, durationSec: number, clockSec: number, pinned: boolean): number {
-  if (pinned) return 1;
+function opacityAtClock(eventSec: number, durationSec: number, clockSec: number, isFocused: boolean): number {
   if (clockSec > eventSec + 2) return 0;
   if (clockSec > eventSec) return (eventSec + 2 - clockSec) / 2;
   const endSec = eventSec - durationSec;
   if (clockSec >= endSec) return 1;
-  if (clockSec >= endSec - 8) return Math.max(0.22, 0.22 + ((clockSec - (endSec - 8)) / 8) * 0.78);
-  return 0.18;
+  const minFloor = isFocused ? 0.28 : 0.18;
+  if (clockSec >= endSec - 8) {
+    return Math.max(minFloor, minFloor + ((clockSec - (endSec - 8)) / 8) * (1 - minFloor));
+  }
+  return minFloor;
 }
 
 export function ValorantMinimap({
@@ -190,6 +192,9 @@ export function ValorantMinimap({
             <marker id="val-arrow-death" markerWidth="3.2" markerHeight="3.2" refX="2.5" refY="1.6" orient="auto">
               <path d="M0,0 L3.2,1.6 L0,3.2 Z" fill="#FF4655" />
             </marker>
+            <marker id="val-arrow-tp" markerWidth="3.4" markerHeight="3.4" refX="2.6" refY="1.7" orient="auto">
+              <path d="M0,0 L3.4,1.7 L0,3.4 Z" fill="#38BDF8" />
+            </marker>
             <pattern id="val-gap-hatch" width="3" height="3" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
               <line x1="0" y1="0" x2="0" y2="3" stroke="#E8C362" strokeWidth="0.6" strokeOpacity="0.55" />
             </pattern>
@@ -253,20 +258,120 @@ export function ValorantMinimap({
             />
           ))}
 
-          {/* Rotating Doors / Special mechanics */}
-          {geo.specials?.map((sp, i) => (
-            <circle
-              key={`sp-${i}`}
-              cx={sp.x}
-              cy={sp.y}
-              r={sp.r}
-              fill="#555F67"
-              stroke="#ECE8E1"
-              strokeOpacity="0.4"
-              strokeWidth="0.3"
-              strokeDasharray="0.9 0.7"
-            />
-          ))}
+          {/* Directional Teleporters & Zipline Cables (Bind, Fracture, Icebox, Split) */}
+          {geo.links?.map((link, i) => {
+            const isTp = link.kind === 'teleporter';
+            const color = isTp ? '#38BDF8' : '#CBD5E1';
+            const mx = (link.x1 + link.x2) / 2;
+            const my = (link.y1 + link.y2) / 2;
+            return (
+              <g
+                key={`lnk-${i}`}
+                className="cursor-pointer"
+                onMouseEnter={() =>
+                  setTooltip({
+                    x: mx,
+                    y: my,
+                    title: link.label,
+                    subtitle: isTp ? 'One-Way Teleporter' : 'Zipline / Ascender Cable',
+                    accent: color,
+                    details: [
+                      { label: 'Mechanic', value: isTp ? 'Audio cue on exit' : 'Fast traverse' },
+                      { label: 'Map', value: mapId },
+                    ],
+                  })
+                }
+                onMouseLeave={() => setTooltip(null)}
+              >
+                <line
+                  x1={link.x1}
+                  y1={link.y1}
+                  x2={link.x2}
+                  y2={link.y2}
+                  stroke={color}
+                  strokeWidth={isTp ? 0.6 : 0.48}
+                  strokeOpacity={isTp ? 0.78 : 0.65}
+                  strokeDasharray={isTp ? '1.6 1.0' : '0.8 0.8'}
+                  markerEnd={isTp ? 'url(#val-arrow-tp)' : undefined}
+                />
+                <circle cx={link.x1} cy={link.y1} r={0.95} fill={color} stroke="#0F1923" strokeWidth="0.28" />
+                {!isTp && (
+                  <circle cx={link.x2} cy={link.y2} r={0.95} fill={color} stroke="#0F1923" strokeWidth="0.28" />
+                )}
+              </g>
+            );
+          })}
+
+          {/* Differentiated Map Mechanics (doors, teleporters, droppable walls, ziplines, death drops) */}
+          {geo.specials?.map((sp, i) => {
+            const kind = sp.kind ?? 'door';
+            const colorMap: Record<string, { stroke: string; fill: string; label: string }> = {
+              teleporter: { stroke: '#38BDF8', fill: 'rgba(56,189,248,0.22)', label: 'One-Way Teleporter' },
+              wall: { stroke: '#F59E0B', fill: 'rgba(245,158,11,0.22)', label: 'Droppable Wall' },
+              zipline: { stroke: '#CBD5E1', fill: 'rgba(203,213,225,0.22)', label: 'Zipline / Rope' },
+              drop: { stroke: '#FF4655', fill: 'rgba(255,70,85,0.22)', label: 'Outer Death Drop' },
+              door: { stroke: '#ECE8E1', fill: 'rgba(85,95,103,0.55)', label: 'Interactive Door' },
+            };
+            const style = colorMap[kind] ?? colorMap.door;
+            return (
+              <g
+                key={`sp-${i}`}
+                className="cursor-pointer"
+                onMouseEnter={() =>
+                  setTooltip({
+                    x: sp.x,
+                    y: sp.y,
+                    title: sp.label,
+                    subtitle: style.label,
+                    accent: style.stroke,
+                    details: [{ label: 'Map', value: mapId }],
+                  })
+                }
+                onMouseLeave={() => setTooltip(null)}
+              >
+                {kind === 'wall' ? (
+                  <rect
+                    x={sp.x - sp.r}
+                    y={sp.y - sp.r * 0.55}
+                    width={sp.r * 2}
+                    height={sp.r * 1.1}
+                    fill={style.fill}
+                    stroke={style.stroke}
+                    strokeWidth="0.4"
+                    strokeDasharray="1.0 0.6"
+                  />
+                ) : kind === 'drop' ? (
+                  <>
+                    <circle
+                      cx={sp.x}
+                      cy={sp.y}
+                      r={sp.r}
+                      fill={style.fill}
+                      stroke={style.stroke}
+                      strokeWidth="0.4"
+                      strokeDasharray="0.9 0.6"
+                    />
+                    <path
+                      d={`M${sp.x - 0.9},${sp.y - 0.9} L${sp.x + 0.9},${sp.y + 0.9} M${sp.x + 0.9},${sp.y - 0.9} L${sp.x - 0.9},${sp.y + 0.9}`}
+                      stroke="#FF4655"
+                      strokeWidth="0.4"
+                    />
+                  </>
+                ) : (
+                  <circle
+                    cx={sp.x}
+                    cy={sp.y}
+                    r={sp.r}
+                    fill={style.fill}
+                    stroke={style.stroke}
+                    strokeOpacity="0.75"
+                    strokeWidth="0.4"
+                    strokeDasharray={kind === 'teleporter' ? undefined : '0.9 0.7'}
+                  />
+                )}
+              </g>
+            );
+          })}
 
           {/* Clean Map Site Letters (bold condensed white/off-white) */}
           {geo.callouts
@@ -357,7 +462,7 @@ export function ValorantMinimap({
               return (
                 <g
                   key={sl.id}
-                  style={{ opacity: focusedRound ? 0.95 : op * 0.78, transition: 'opacity 180ms ease' }}
+                  style={{ opacity: focusedRound ? op : op * 0.82, transition: 'opacity 180ms ease' }}
                   className="cursor-pointer"
                   onMouseEnter={() =>
                     setTooltip({
@@ -369,6 +474,7 @@ export function ValorantMinimap({
                       details: [
                         { label: 'Hold Start', value: formatRoundTime(sl.holdStart) },
                         { label: 'Aggression', value: `${sl.aggressionScore}/100` },
+                        { label: 'Op Pick Rate', value: `${operatorStats.fullBuyPickRatePct}%` },
                         { label: 'Round', value: sl.roundId },
                       ],
                     })

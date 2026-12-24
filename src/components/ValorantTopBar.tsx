@@ -1,6 +1,6 @@
 import { ArrowLeft, Crosshair, FileText, Upload } from 'lucide-react';
 import { BuyFilter, FilterState, MapId } from '../types/grid';
-import { ALL_MAPS } from '../data/sampleMatches';
+import { ACTIVE_POOL_MAPS, CLASSIC_MAPS, getMapPoolLabel, isActivePool } from '../data/maps';
 
 type MatchViewTab = 'SCOREBOARD' | 'PERFORMANCE' | 'ANTI-STRAT' | 'TIMELINE';
 
@@ -118,30 +118,38 @@ export function ValorantTopBar({
             ) : (
               /* Compact Inline Filter Controls (Match Details mode only) */
               <div className="hidden flex-wrap items-center gap-2 md:flex">
-                {/* Map Switcher */}
-                <div
-                  role="group"
-                  aria-label="Map selection"
-                  className="flex items-center border border-[#ECE8E1]/12 bg-[#0F1923]/80"
-                >
-                  {ALL_MAPS.map((mapId: MapId) => {
-                    const active = filters.map === mapId;
-                    return (
-                      <button
-                        key={mapId}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => onChange({ map: mapId, player: 'All' })}
-                        className={`px-2.5 py-1 font-display text-xs font-bold tracking-[0.08em] uppercase transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-[#1EE0B2] text-[#0B131B]'
-                            : 'text-[#8B9BB4] hover:text-white'
-                        }`}
-                      >
-                        {mapId}
-                      </button>
-                    );
-                  })}
+                {/* Grouped 13-Map Selector + Active Pool / Classic Badge */}
+                <div className="flex items-center gap-1.5">
+                  <select
+                    aria-label="Map selection"
+                    value={filters.map}
+                    onChange={(e) => onChange({ map: e.target.value as MapId, player: 'All' })}
+                    className="h-[26px] border border-[#1EE0B2]/45 bg-[#0F1923]/95 px-2 font-display text-xs font-bold uppercase tracking-[0.06em] text-[#ECE8E1] focus:border-[#1EE0B2]"
+                  >
+                    <optgroup label={`Active Competitive Pool (${ACTIVE_POOL_MAPS.length})`}>
+                      {ACTIVE_POOL_MAPS.map((mapId: MapId) => (
+                        <option key={mapId} value={mapId}>
+                          {mapId}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label={`Classic / Out of Rotation (${CLASSIC_MAPS.length})`}>
+                      {CLASSIC_MAPS.map((mapId: MapId) => (
+                        <option key={mapId} value={mapId}>
+                          {mapId}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                  <span
+                    className={`hidden xl:inline-flex items-center px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider border whitespace-nowrap ${
+                      isActivePool(filters.map)
+                        ? 'border-[#1EE0B2]/50 bg-[#1EE0B2]/12 text-[#1EE0B2]'
+                        : 'border-[#E8C362]/45 bg-[#E8C362]/10 text-[#E8C362]'
+                    }`}
+                  >
+                    {getMapPoolLabel(filters.map)}
+                  </span>
                 </div>
 
                 {/* Team Select */}
@@ -250,21 +258,36 @@ export function ValorantTopBar({
           </nav>
         ) : (
           <div className="flex flex-wrap items-center gap-2 border-t border-[#ECE8E1]/8 px-4 py-2 md:hidden">
-            <div role="group" aria-label="Mobile map selection" className="flex border border-[#ECE8E1]/15">
-              {ALL_MAPS.map((mapId: MapId) => (
-                <button
-                  key={mapId}
-                  type="button"
-                  aria-pressed={filters.map === mapId}
-                  onClick={() => onChange({ map: mapId, player: 'All' })}
-                  className={`px-2.5 py-1 font-display text-xs font-bold uppercase ${
-                    filters.map === mapId ? 'bg-[#1EE0B2] text-[#0B131B]' : 'text-[#8B9BB4]'
-                  }`}
-                >
-                  {mapId}
-                </button>
-              ))}
-            </div>
+            <select
+              aria-label="Mobile map selection"
+              value={filters.map}
+              onChange={(e) => onChange({ map: e.target.value as MapId, player: 'All' })}
+              className="h-[28px] border border-[#1EE0B2]/45 bg-[#0F1923] px-2 font-display text-xs font-bold uppercase tracking-wider text-[#ECE8E1]"
+            >
+              <optgroup label={`Active Pool (${ACTIVE_POOL_MAPS.length})`}>
+                {ACTIVE_POOL_MAPS.map((mapId: MapId) => (
+                  <option key={mapId} value={mapId}>
+                    {mapId}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={`Classic (${CLASSIC_MAPS.length})`}>
+                {CLASSIC_MAPS.map((mapId: MapId) => (
+                  <option key={mapId} value={mapId}>
+                    {mapId}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            <span
+              className={`inline-flex items-center px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider border whitespace-nowrap ${
+                isActivePool(filters.map)
+                  ? 'border-[#1EE0B2]/50 bg-[#1EE0B2]/12 text-[#1EE0B2]'
+                  : 'border-[#E8C362]/45 bg-[#E8C362]/10 text-[#E8C362]'
+              }`}
+            >
+              {getMapPoolLabel(filters.map)}
+            </span>
             <select
               aria-label="Mobile Team Filter"
               value={filters.team}
@@ -319,7 +342,8 @@ export function ValorantTopBar({
             <div>{dateLabel}</div>
             <div className="text-[#8B9BB4]/85">{eventLabel}</div>
             <div className="font-semibold text-[#ECE8E1]">
-              MAP - {filters.map.toUpperCase()} · {filters.team === 'All' ? 'ALL TEAMS' : filters.team.replace(/^Opponent [A-D] \(|\)$/g, '').toUpperCase()}
+              MAP - {filters.map.toUpperCase()} ({getMapPoolLabel(filters.map).toUpperCase()}) ·{' '}
+              {filters.team === 'All' ? 'ALL TEAMS' : filters.team.replace(/^Opponent [A-D] \(|\)$/g, '').toUpperCase()}
             </div>
             <div className="text-[10px] text-[#1EE0B2]">
               {totalLoadedMatches} {totalLoadedMatches === 1 ? 'MATCH' : 'MATCHES'} LOADED · GRID

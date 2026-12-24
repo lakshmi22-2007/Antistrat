@@ -9,6 +9,7 @@ import {
   OperatorStats,
   VulnerableWindow,
 } from '../types/grid';
+import { MAP_METADATA } from '../data/maps';
 
 /** Convert seconds remaining (100..0) into crisp MM:SS round clock string */
 export function formatRoundTime(seconds: number): string {
@@ -340,24 +341,8 @@ function buildVulnerableWindows(
 
   const windows: VulnerableWindow[] = [];
 
-  // Default anchor coordinates per map when a zone has sparse events
-  const mapZones: Record<string, Array<{ zone: string; x: number; y: number }>> = {
-    Ascent: [
-      { zone: 'A Main', x: 78, y: 46 },
-      { zone: 'Mid Courtyard', x: 48, y: 50 },
-      { zone: 'B Main', x: 20, y: 46 },
-    ],
-    Haven: [
-      { zone: 'A Long', x: 85, y: 52 },
-      { zone: 'Mid Window', x: 50, y: 55 },
-      { zone: 'C Long', x: 14, y: 52 },
-    ],
-    Lotus: [
-      { zone: 'A Rubble', x: 80, y: 49 },
-      { zone: 'B Main', x: 50, y: 54 },
-      { zone: 'C Mound', x: 19, y: 50 },
-    ],
-  };
+  // Default anchor coordinates per map sourced from MAP_METADATA (supports all 13 maps)
+  const anchors = MAP_METADATA[filters.map]?.anchors ?? MAP_METADATA.Ascent.anchors;
 
   // Window 1: Weakest tactical utility coverage bucket between 1:30 and 0:20
   const tacticalBuckets = buckets.filter((b) => b.startSec <= 90 && b.startSec >= 30);
@@ -378,7 +363,7 @@ function buildVulnerableWindows(
       gapRounds.length === 0 ? 0 : Math.round((gapRounds.filter((r) => r.won).length / gapRounds.length) * 100);
     const overallWr = Math.round((rounds.filter((r) => r.won).length / rounds.length) * 100);
     const drop = Math.max(11, Math.min(34, overallWr - punishedWr + 14));
-    const zoneAnchor = mapZones[filters.map][1];
+    const zoneAnchor = anchors[1];
     const lostRounds = gapRounds.filter((r) => !r.won).slice(0, 3);
     const supporting = (lostRounds.length > 0 ? lostRounds : rounds.slice(0, 3)).map((r) => r.roundId);
 
@@ -442,7 +427,7 @@ function buildVulnerableWindows(
       radius: 9,
     });
   } else {
-    const anchor = mapZones[filters.map][0];
+    const anchor = anchors[0];
     const startSec = Math.min(96, Math.max(55, operatorStats.avgFirstContactSec + 6));
     const endSec = Math.max(25, startSec - 14);
     windows.push({
@@ -483,7 +468,7 @@ function buildVulnerableWindows(
     const fadeEnd = Math.max(10, fadeStart - 12);
     const wr = Math.round((sRounds.filter((r) => r.won).length / sRounds.length) * 100);
     const overallWr = Math.round((rounds.filter((r) => r.won).length / rounds.length) * 100);
-    const zoneAnchor = mapZones[filters.map][2];
+    const zoneAnchor = anchors[2];
     const firstUtil = sRounds[0]?.utility[0];
 
     windows.push({
@@ -495,7 +480,7 @@ function buildVulnerableWindows(
       timeRangeLabel: `${formatRoundTime(fadeStart)} – ${formatRoundTime(fadeEnd)}`,
       severity: wr < 50 ? 'high' : 'moderate',
       winRateDropPct: Math.max(10, Math.min(45, overallWr - wr > 0 ? overallWr - wr : 12)),
-      description: `During "${name}" (${sRounds.length} rounds, ${wr}% WR), primary stall smokes expire near ${formatRoundTime(fadeStart)}, creating a repeatable hit window.`,
+      description: `During "${name}" (${sRounds.length} round${sRounds.length === 1 ? '' : 's'}, ${wr}% WR), primary stall smokes expire near ${formatRoundTime(fadeStart)}, creating a repeatable hit window.`,
       exploitPlay: sRounds[0]?.counterUtilityHint ?? `Re-pressure ${zoneAnchor.zone} after the initial smoke fades.`,
       supportingRoundIds: sRounds.slice(0, 3).map((r) => r.roundId),
       centerX: firstUtil ? firstUtil.x : zoneAnchor.x,

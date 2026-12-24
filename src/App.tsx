@@ -25,7 +25,7 @@ const NAV_TABS: Array<{ id: MatchViewTab; label: string }> = [
 ];
 
 const DEFAULT_FILTERS: FilterState = {
-  map: 'Ascent',
+  map: 'Haven',
   side: 'Defense',
   buyType: 'All',
   team: 'Opponent A (Sentinels)',

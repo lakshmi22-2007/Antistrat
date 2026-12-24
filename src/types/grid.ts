@@ -1,4 +1,18 @@
-export type MapId = 'Ascent' | 'Haven' | 'Lotus';
+export type MapId =
+  | 'Abyss'
+  | 'Bind'
+  | 'Corrode'
+  | 'Haven'
+  | 'Lotus'
+  | 'Summit'
+  | 'Sunset'
+  | 'Ascent'
+  | 'Breeze'
+  | 'Fracture'
+  | 'Icebox'
+  | 'Pearl'
+  | 'Split';
+export type MapPoolCategory = 'Active Pool' | 'Classic';
 export type Side = 'Defense' | 'Attack';
 export type BuyType = 'Full Buy' | 'Eco' | 'Pistol';
 export type BuyFilter = 'All' | BuyType;
