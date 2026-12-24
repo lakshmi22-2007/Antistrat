@@ -6,16 +6,29 @@ import { computeAnalytics, getAvailablePlayers, getAvailableTeams } from './util
 import { ValorantTopBar } from './components/ValorantTopBar';
 import { ValorantRoundStrip } from './components/ValorantRoundStrip';
 import { ValorantHomeView } from './components/ValorantHomeView';
+import { ValorantSplashView } from './components/ValorantSplashView';
 import { ValorantTimelineView } from './components/ValorantTimelineView';
 import { AntiStratView, PerformanceView, ScoreboardView } from './components/ValorantSubViews';
 import { UploadModal } from './components/UploadModal';
 import { CoachBriefModal } from './components/CoachBriefModal';
+import { ALL_MAPS } from './data/maps';
 import { MapId } from './types/grid';
 
 const STORAGE_KEY = 'antistrat_custom_matches_v1';
 
 type MatchViewTab = 'SCOREBOARD' | 'PERFORMANCE' | 'ANTI-STRAT' | 'TIMELINE';
-type NavTab = 'HOME' | MatchViewTab;
+type NavTab = 'SPLASH' | 'HOME' | MatchViewTab;
+
+function getInitialTab(): NavTab {
+  if (typeof window === 'undefined') return 'SPLASH';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1') return 'HOME';
+  } catch {
+    // Ignore malformed query string
+  }
+  return 'SPLASH';
+}
 
 const NAV_TABS: Array<{ id: MatchViewTab; label: string }> = [
   { id: 'SCOREBOARD', label: 'Scoreboard' },
@@ -46,7 +59,7 @@ function loadSavedCustomMatches(): GridMatch[] {
 export default function App() {
   const [customMatches, setCustomMatches] = useState<GridMatch[]>(() => loadSavedCustomMatches());
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
-  const [activeTab, setActiveTab] = useState<NavTab>('HOME');
+  const [activeTab, setActiveTab] = useState<NavTab>(() => getInitialTab());
   const [layers, setLayers] = useState<LayerVisibility>({
     utility: true,
     opSightlines: true,
@@ -74,6 +87,11 @@ export default function App() {
   const allMatches = useMemo(
     () => [...SAMPLE_GRID_MATCHES, ...customMatches],
     [customMatches]
+  );
+
+  const totalRounds = useMemo(
+    () => allMatches.reduce((sum, match) => sum + match.rounds.length, 0),
+    [allMatches]
   );
 
   const teams = useMemo(() => getAvailableTeams(allMatches), [allMatches]);
@@ -231,6 +249,21 @@ export default function App() {
   const handleRemoveCustomMatch = (matchId: string) => {
     setCustomMatches((prev) => prev.filter((m) => m.matchId !== matchId));
   };
+
+  if (activeTab === 'SPLASH') {
+    return (
+      <ValorantSplashView
+        totalMatches={allMatches.length}
+        totalRounds={totalRounds}
+        mapsCount={ALL_MAPS.length}
+        onEnterLobby={() => setActiveTab('HOME')}
+        onLaunchTimeline={() => {
+          setIsPlaying(false);
+          setActiveTab('TIMELINE');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="val-backdrop min-h-screen text-[#ECE8E1] flex flex-col">
