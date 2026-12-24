@@ -18,8 +18,9 @@ import {
   isActivePool,
 } from '../data/maps';
 import { GridMatch, MapId, Side } from '../types/grid';
-import { computeAnalytics, formatRoundTime } from '../utils/analytics';
-import { getAgentColor, getAgentInitials } from '../utils/timeline';
+import { computeAnalytics } from '../utils/analytics';
+import { LobbyPlayerCard } from './LobbyPlayerCard';
+import modeBannerArt from '../assets/images/lobby_mode_banner_1798036796883.jpg';
 
 type MatchViewTab = 'SCOREBOARD' | 'PERFORMANCE' | 'ANTI-STRAT' | 'TIMELINE';
 
@@ -34,9 +35,6 @@ interface ValorantHomeViewProps {
   onOpenMap: (mapId: MapId, targetTab?: MatchViewTab, player?: string, team?: string) => void;
   onOpenUpload: () => void;
 }
-
-const OP_BANNER_ART = '/src/assets/images/lobby_op_card_1798036795690.jpg';
-const MODE_BANNER_ART = '/src/assets/images/lobby_mode_banner_1798036796883.jpg';
 
 const TEAM_COLORS: Record<string, string> = {
   'Opponent A (Sentinels)': '#FF4655',
@@ -256,7 +254,7 @@ export function ValorantHomeView({
               className="group relative h-[106px] w-full overflow-hidden border border-[#ECE8E1]/20 text-left"
             >
               <img
-                src={MODE_BANNER_ART}
+                src={modeBannerArt}
                 alt={`${activeMap} scouting arena`}
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
@@ -377,125 +375,19 @@ export function ValorantHomeView({
               </div>
             </div>
 
-            {/* 5 Staggered Vertical Lobby Banners */}
-            <div className="my-5 flex w-full max-w-[820px] items-center justify-center gap-2 sm:gap-3 lg:my-4">
-              {orderedRoster.map((member) => {
-                const isOuter = member.slotIdx === 0 || member.slotIdx === 4;
-                const isInner = member.slotIdx === 1 || member.slotIdx === 3;
-
-                if (member.isCenter) {
-                  return (
-                    <button
-                      key={member.player}
-                      type="button"
-                      onClick={() =>
-                        onOpenMap(activeMap, 'TIMELINE', member.player, lobbyTeam)
-                      }
-                      className="group relative flex h-[340px] w-[158px] shrink-0 flex-col items-center sm:h-[430px] sm:w-[196px] transition-transform duration-200 hover:-translate-y-1.5"
-                      title={`Focus Operator ${member.player} on Timeline`}
-                    >
-                      {/* Top Level / Op Pick Badge */}
-                      <span className="z-20 -mb-2.5 border border-[#E8C362]/80 bg-[#0D141D] px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#E8C362] tabular-nums">
-                        OP {lobbyAnalytics.operatorStats.fullBuyPickRatePct}%
-                      </span>
-
-                      {/* Main Full-Bleed Art Vertical Banner */}
-                      <div className="val-banner-clip relative flex h-full w-full flex-col overflow-hidden border-t-2 border-[#1EE0B2] bg-[#0F1923] shadow-[0_18px_50px_rgba(0,0,0,0.65)]">
-                        <img
-                          src={OP_BANNER_ART}
-                          alt={`${member.player} Operator threat banner`}
-                          className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#091018] via-[#091018]/25 to-transparent" />
-
-                        {/* Glowing Gold Side Chevrons near bottom */}
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute bottom-12 left-2.5 h-7 w-1.5 bg-[#E8C362] skew-y-12"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute bottom-12 right-2.5 h-7 w-1.5 bg-[#E8C362] -skew-y-12"
-                        />
-
-                        {/* Bottom Nameplate */}
-                        <div className="absolute inset-x-0 bottom-8 text-center">
-                          <div className="border-y border-[#1EE0B2]/75 bg-[#0C161F]/88 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] text-[#1EE0B2]">
-                            {lobbyAnalytics.operatorStats.styleLabel}
-                          </div>
-                          <div className="mt-2 font-display text-2xl font-extrabold uppercase tracking-[0.06em] text-[#ECE8E1] leading-none">
-                            {member.player}
-                          </div>
-                          <div className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[#E8C362]">
-                            {member.agent} · {member.role}
-                          </div>
-                          <div className="mt-1 font-mono text-[9.5px] text-[#ECE8E1]/75 tabular-nums">
-                            {member.kills}K / {member.deaths}D · {formatRoundTime(lobbyAnalytics.operatorStats.avgFirstContactSec)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Bottom Diamond Rank Crest */}
-                      <span
-                        aria-hidden="true"
-                        className="z-20 -mt-5 flex h-8 w-8 items-center justify-center"
-                      >
-                        <span className="h-6 w-6 val-diamond border-2 border-[#E8C362] bg-[#0B1117] flex items-center justify-center">
-                          <Crosshair className="h-3 w-3 -rotate-45 text-[#E8C362]" />
-                        </span>
-                      </span>
-                    </button>
-                  );
-                }
-
-                // Flanking translucent Valorant glass banners
-                return (
-                  <button
-                    key={member.player}
-                    type="button"
-                    onClick={() =>
-                      onOpenMap(activeMap, 'TIMELINE', member.player, lobbyTeam)
-                    }
-                    className={`val-banner-clip val-banner-glass group relative flex-col items-center justify-between pt-6 sm:pt-8 pb-10 sm:pb-12 px-1.5 sm:px-2 text-center transition-all duration-200 hover:-translate-y-1.5 ${
-                      isOuter
-                        ? 'hidden md:flex h-[325px] w-[124px] lg:w-[132px] opacity-85 hover:opacity-100'
-                        : isInner
-                        ? 'flex h-[280px] w-[86px] sm:h-[365px] sm:w-[144px]'
-                        : 'flex h-[340px] w-[132px]'
-                    }`}
-                    title={`Inspect ${member.player} (${member.agent}) on Timeline`}
-                  >
-                    <span className="font-mono text-[9.5px] uppercase tracking-widest text-[#8B9BB4] group-hover:text-[#1EE0B2]">
-                      {member.role}
-                    </span>
-
-                    {/* Center Stylized Agent Emblem matching the "+" focal point */}
-                    <div className="flex flex-col items-center">
-                      <div
-                        className="flex h-12 w-12 items-center justify-center font-display text-lg font-extrabold text-[#0B1219] shadow-lg transition-transform duration-200 group-hover:scale-110"
-                        style={{ backgroundColor: getAgentColor(member.agent) }}
-                      >
-                        {getAgentInitials(member.agent)}
-                      </div>
-                      <span className="mt-3 flex h-6 w-6 items-center justify-center border border-[#ECE8E1]/25 text-[#ECE8E1]/70 transition-colors group-hover:border-[#1EE0B2] group-hover:text-[#1EE0B2]">
-                        <Plus className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-
-                    <div className="w-full">
-                      <div className="truncate font-display text-lg font-bold uppercase tracking-[0.05em] text-[#ECE8E1] leading-tight">
-                        {member.player}
-                      </div>
-                      <div className="font-mono text-[9.5px] uppercase text-[#8B9BB4]">
-                        {member.agent}
-                      </div>
-                      <div className="mt-1 font-mono text-[9.5px] text-[#1EE0B2] tabular-nums">
-                        {member.util} util · {member.kills}K
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            {/* 5 Staggered Full-Bleed Valorant Party Banners */}
+            <div className="my-5 flex w-full max-w-[880px] items-center justify-center gap-2.5 sm:gap-3.5 lg:my-4 pb-3">
+              {orderedRoster.map((member) => (
+                <LobbyPlayerCard
+                  key={member.player}
+                  member={member}
+                  activeMap={activeMap}
+                  opPickRatePct={lobbyAnalytics.operatorStats.fullBuyPickRatePct}
+                  opStyleLabel={lobbyAnalytics.operatorStats.styleLabel}
+                  avgFirstContactSec={lobbyAnalytics.operatorStats.avgFirstContactSec}
+                  onSelect={() => onOpenMap(activeMap, 'TIMELINE', member.player, lobbyTeam)}
+                />
+              ))}
             </div>
 
             {/* Iconic Double-Framed Coral Red CTA (matches FIND MATCH) */}
