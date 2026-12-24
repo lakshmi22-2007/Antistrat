@@ -210,47 +210,39 @@ input[type="range"].scrubber::-moz-range-thumb {
   background: rgba(30, 224, 178, 0.45);
 }
 
-/* First-load AntiStrat diagonal amber-obsidian splash screen */
+/* First-load AntiStrat editorial cream-obsidian-coral splash screen */
 .val-splash-canvas {
-  background-color: #1f2225;
-  background-image:
-    radial-gradient(ellipse 56% 52% at 22% 48%, rgba(247, 126, 27, 0.14) 0%, transparent 70%),
-    linear-gradient(128deg, #221e1b 0%, #1f2225 44%, #1b1d20 100%);
-}
-
-.val-splash-dotgrid {
-  background-image: radial-gradient(rgba(236, 232, 225, 0.16) 1px, transparent 1px);
-  background-size: 14px 14px;
+  background-color: #ece7e1;
 }
 
 .val-splash-mobile-art {
-  clip-path: polygon(0 0, 100% 0, 100% 82%, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 0 100%);
 }
 
 .val-splash-cta-frame {
-  border: 1px solid rgba(244, 162, 89, 0.58);
+  border: 1px solid rgba(15, 25, 35, 0.35);
   padding: 3px;
-  background: rgba(20, 22, 25, 0.55);
+  background: rgba(236, 231, 225, 0.72);
   transition: border-color 180ms ease, transform 180ms ease;
 }
 
 .val-splash-cta-frame:hover {
-  border-color: #ffbc73;
+  border-color: #0f1923;
   transform: translateY(-1px);
 }
 
 .val-splash-cta-btn {
-  background: linear-gradient(90deg, #f4a259 0%, #f77e1b 55%, #f4a259 100%);
-  color: #141618;
-  transition: filter 180ms ease;
+  background: #ff4655;
+  color: #ffffff;
+  transition: background-color 180ms ease, filter 180ms ease;
 }
 
 .val-splash-cta-frame:hover .val-splash-cta-btn {
-  filter: brightness(1.08);
+  background: #e93847;
 }
 
 .val-splash-cta-frame:focus-visible {
-  outline: 2px solid #ffbc73;
+  outline: 2px solid #0f1923;
   outline-offset: 3px;
 }
 
