@@ -77,7 +77,7 @@ function CardWireframeWings({ accent, isCenter }: { accent: string; isCenter: bo
   return (
     <svg
       viewBox="0 0 180 48"
-      className="pointer-events-none absolute -bottom-3.5 left-1/2 z-20 h-11 w-[116%] -translate-x-1/2 transition-opacity duration-200 group-hover:opacity-100"
+      className="pointer-events-none absolute -bottom-3.5 left-1/2 z-20 h-10 w-[108%] -translate-x-1/2 transition-opacity duration-200 group-hover:opacity-100 sm:h-11"
       style={{ opacity: isCenter ? 0.98 : 0.72 }}
       aria-hidden="true"
     >
@@ -150,11 +150,11 @@ export function LobbyPlayerCard({
       <button
         type="button"
         onClick={onSelect}
-        className="group relative flex h-[356px] w-[166px] shrink-0 flex-col items-center transition-transform duration-200 hover:-translate-y-1.5 sm:h-[432px] sm:w-[196px]"
+        className="group relative flex h-[328px] min-w-0 flex-[1.36] max-w-[196px] flex-col items-center transition-transform duration-200 hover:-translate-y-1.5 sm:h-[396px] xl:h-[432px]"
         title={`Focus Operator ${member.player} on ${activeMap} Timeline`}
       >
         {/* Top OP Pick Badge */}
-        <span className="z-20 -mb-2.5 border border-[#EFE28E]/85 bg-[#0C1219] px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#EFE28E] tabular-nums shadow-md">
+        <span className="z-20 -mb-2.5 border border-[#EFE28E]/85 bg-[#0C1219] px-2.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wider text-[#EFE28E] tabular-nums shadow-md whitespace-nowrap sm:px-3 sm:text-[10px]">
           OP {opPickRatePct}%
         </span>
 
@@ -178,28 +178,28 @@ export function LobbyPlayerCard({
           {/* Glowing gold side accents echoing the VALORANT party leader wings */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-12 left-2.5 h-8 w-1.5 skew-y-12 bg-[#EFE28E]"
+            className="pointer-events-none absolute bottom-12 left-2 h-8 w-1.5 skew-y-12 bg-[#EFE28E] sm:left-2.5"
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-12 right-2.5 h-8 w-1.5 -skew-y-12 bg-[#EFE28E]"
+            className="pointer-events-none absolute bottom-12 right-2 h-8 w-1.5 -skew-y-12 bg-[#EFE28E] sm:right-2.5"
           />
 
           {/* Frosted Gold Nameplate Band matching reference center card */}
           <div className="absolute inset-x-0 bottom-7 text-center">
-            <div className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#ECE8E1]/90 drop-shadow">
+            <div className="truncate px-2 font-mono text-[8.5px] font-bold uppercase tracking-[0.16em] text-[#ECE8E1]/90 drop-shadow sm:text-[9px] sm:tracking-[0.2em]">
               {opStyleLabel}
             </div>
-            <div className="mt-1 flex items-center justify-center gap-1.5 border-y border-[#FFF3B0] bg-[#EAE19A]/95 py-1 text-[#0C1219] shadow-sm">
+            <div className="mt-1 flex items-center justify-center gap-1 border-y border-[#FFF3B0] bg-[#EAE19A]/95 px-1.5 py-1 text-[#0C1219] shadow-sm sm:gap-1.5">
               <Crosshair className="h-3 w-3 shrink-0" />
-              <span className="truncate font-display text-[20px] font-black uppercase leading-none tracking-[0.06em]">
+              <span className="truncate font-display text-[17px] font-black uppercase leading-none tracking-[0.05em] sm:text-[20px] sm:tracking-[0.06em]">
                 {member.player}
               </span>
             </div>
-            <div className="mt-1.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#ECE8E1]">
+            <div className="mt-1.5 truncate px-2 font-mono text-[8.5px] font-bold uppercase tracking-[0.1em] text-[#ECE8E1] sm:text-[9.5px] sm:tracking-[0.14em]">
               {member.agent} · {member.role}
             </div>
-            <div className="mt-0.5 font-mono text-[9px] text-[#EFE28E]/90 tabular-nums">
+            <div className="mt-0.5 truncate px-2 font-mono text-[8.5px] text-[#EFE28E]/90 tabular-nums sm:text-[9px]">
               {member.kills}K / {member.deaths}D · {formatRoundTime(avgFirstContactSec)}
             </div>
           </div>
@@ -225,12 +225,12 @@ export function LobbyPlayerCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`group relative shrink-0 flex-col items-center transition-transform duration-200 hover:-translate-y-1.5 ${
+      className={`group relative min-w-0 flex-col items-center transition-transform duration-200 hover:-translate-y-1.5 ${
         isOuter
-          ? 'hidden h-[320px] w-[128px] md:flex lg:h-[346px] lg:w-[144px]'
+          ? 'hidden flex-[0.94] max-w-[144px] h-[278px] min-[1180px]:flex xl:h-[322px] 2xl:h-[346px]'
           : isInner
-          ? 'flex h-[292px] w-[96px] sm:h-[374px] sm:w-[154px]'
-          : 'flex h-[340px] w-[144px]'
+          ? 'flex flex-[1.06] max-w-[154px] h-[274px] sm:h-[336px] xl:h-[374px]'
+          : 'flex flex-1 max-w-[144px] h-[320px]'
       }`}
       title={`Inspect ${member.player} (${member.agent}) on ${activeMap} Timeline`}
     >
@@ -270,18 +270,18 @@ export function LobbyPlayerCard({
 
         {/* Frosted Translucent Nameplate Band matching reference party banners */}
         <div className="absolute inset-x-0 bottom-7 text-center">
-          <div className="font-mono text-[8.5px] font-bold uppercase tracking-[0.2em] text-[#ECE8E1]/90 drop-shadow sm:text-[9px]">
+          <div className="truncate px-1 font-mono text-[8px] font-bold uppercase tracking-[0.14em] text-[#ECE8E1]/90 drop-shadow sm:text-[9px] sm:tracking-[0.2em]">
             {member.role}
           </div>
           <div className="mt-1 border-y border-white/35 bg-[#0C141E]/68 px-1 py-1 backdrop-blur-[2px] transition-colors group-hover:border-[#1EE0B2]/75 group-hover:bg-[#0C141E]/82">
-            <div className="truncate font-display text-[15px] font-extrabold uppercase leading-none tracking-[0.06em] text-[#FFFFFF] sm:text-[18px]">
+            <div className="truncate font-display text-[13.5px] font-extrabold uppercase leading-none tracking-[0.04em] text-[#FFFFFF] sm:text-[16px] xl:text-[18px] xl:tracking-[0.06em]">
               {member.player}
             </div>
           </div>
-          <div className="mt-1 font-mono text-[8.5px] font-semibold uppercase tracking-[0.12em] text-[#ECE8E1]/85 sm:text-[9px]">
+          <div className="mt-1 truncate px-1 font-mono text-[8px] font-semibold uppercase tracking-[0.1em] text-[#ECE8E1]/85 sm:text-[9px]">
             {member.agent}
           </div>
-          <div className="mt-0.5 hidden font-mono text-[8.5px] text-[#1EE0B2] tabular-nums sm:block">
+          <div className="mt-0.5 hidden truncate px-1 font-mono text-[8.5px] text-[#1EE0B2] tabular-nums sm:block">
             {member.util} util · {member.kills}K
           </div>
         </div>

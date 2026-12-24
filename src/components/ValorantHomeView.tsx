@@ -244,9 +244,9 @@ export function ValorantHomeView({
         aria-label="Tactical Scouting Lobby"
         className="val-lobby-backdrop relative overflow-hidden border-b border-[#ECE8E1]/10"
       >
-        <div className="relative mx-auto flex w-full max-w-[1480px] flex-col gap-5 lg:flex-row lg:items-stretch lg:gap-6 px-4 py-5 sm:px-6 lg:min-h-[calc(100vh-58px)] lg:max-h-[820px] lg:py-6">
+        <div className="relative mx-auto flex w-full max-w-[1480px] flex-col gap-5 lg:flex-row lg:items-stretch lg:gap-4 xl:gap-6 px-4 py-5 sm:px-6 lg:min-h-[calc(100vh-58px)] lg:max-h-[820px] lg:py-6">
           {/* LEFT COMMAND RAIL — mirrors COMPETITIVE / MAP POOL / LEADERBOARD / ENTER RANGE */}
-          <aside className="flex flex-col gap-2 lg:w-[228px] lg:shrink-0 lg:justify-center">
+          <aside className="flex flex-col gap-2 lg:w-[202px] xl:w-[224px] lg:shrink-0 lg:justify-center">
             {/* Mode / Lobby Art Card */}
             <button
               type="button"
@@ -376,7 +376,7 @@ export function ValorantHomeView({
             </div>
 
             {/* 5 Staggered Full-Bleed Valorant Party Banners */}
-            <div className="my-5 flex w-full max-w-[880px] items-center justify-center gap-2.5 sm:gap-3.5 lg:my-4 pb-3">
+            <div className="my-5 flex w-full min-w-0 max-w-[840px] items-center justify-center gap-2 px-1 pb-4 sm:gap-2.5 lg:my-4 xl:gap-3">
               {orderedRoster.map((member) => (
                 <LobbyPlayerCard
                   key={member.player}
@@ -408,7 +408,7 @@ export function ValorantHomeView({
           </div>
 
           {/* RIGHT COMPACT CONTEXT COLUMN: Map Pool Rotator + Latest GRID Match */}
-          <div className="flex flex-col gap-3 lg:w-[244px] lg:shrink-0 lg:justify-center">
+          <div className="flex flex-col gap-3 lg:w-[216px] xl:w-[240px] lg:shrink-0 lg:justify-center">
             {/* Interactive Map Pool Rotator Card */}
             <div className="border border-[#ECE8E1]/18 bg-[#0E1722]/90 p-3">
               <div className="flex items-center justify-between">
@@ -516,7 +516,7 @@ export function ValorantHomeView({
           </div>
 
           {/* FAR-RIGHT VERTICAL TEAM SWITCHER STRIP — mirrors social avatar column */}
-          <div className="flex flex-row items-center justify-center gap-2 border-t border-[#ECE8E1]/10 pt-3 lg:w-[54px] lg:shrink-0 lg:flex-col lg:justify-start lg:border-l lg:border-t-0 lg:pl-3 lg:pt-2">
+          <div className="flex flex-row items-center justify-center gap-2 border-t border-[#ECE8E1]/10 pt-3 lg:w-[48px] xl:w-[54px] lg:shrink-0 lg:flex-col lg:justify-start lg:border-l lg:border-t-0 lg:pl-2.5 xl:pl-3 lg:pt-2">
             <span
               className="hidden h-9 w-9 items-center justify-center bg-[#15222F] text-[#ECE8E1]/80 lg:flex"
               title="Switch Scouted Team"
