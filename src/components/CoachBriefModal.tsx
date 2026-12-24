@@ -176,13 +176,17 @@ export function CoachBriefModal({
               <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
                 <div className="text-[10px] text-slate-500">Avg. First Contact</div>
                 <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
-                  {formatRoundTime(operatorStats.avgFirstContactSec)}
+                  {operatorStats.avgFirstContactSec !== null
+                    ? formatRoundTime(operatorStats.avgFirstContactSec)
+                    : 'N/A'}
                 </div>
               </div>
               <div className="rounded border border-slate-200 bg-slate-50 p-2.5">
                 <div className="text-[10px] text-slate-500">Aggression Index</div>
                 <div className="mt-0.5 font-mono text-lg font-bold text-slate-900 tabular-nums">
-                  {operatorStats.aggressionIndex}/100
+                  {operatorStats.aggressionIndex !== null
+                    ? `${operatorStats.aggressionIndex}/100`
+                    : 'N/A'}
                 </div>
               </div>
             </div>
@@ -229,7 +233,7 @@ export function CoachBriefModal({
             </h4>
             {gapBuckets.length === 0 ? (
               <p className="mt-1.5 text-xs text-slate-600">
-                No severe utility fade gaps detected under the active filters.
+                No utility coverage gaps below 60% detected under the active filters.
               </p>
             ) : (
               <div className="mt-2 flex flex-wrap gap-2">
@@ -239,7 +243,9 @@ export function CoachBriefModal({
                     className="rounded border border-amber-300 bg-amber-50 px-2 py-1 font-mono text-[11px] text-amber-900"
                   >
                     {g.label}: {g.coveragePct}% cov
-                    {g.opDeathsInBucket > 0 ? ` (${g.opDeathsInBucket} Op death)` : ''}
+                    {g.opDeathsInBucket > 0
+                      ? ` (${g.opDeathsInBucket} Op death${g.opDeathsInBucket === 1 ? '' : 's'})`
+                      : ''}
                   </span>
                 ))}
               </div>

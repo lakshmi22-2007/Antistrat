@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, BarChart3, Crosshair, Layers } from 'lucide-react';
 import { ComputedAnalytics, CoverageBucket, DefaultSetupRow, FilterState, GridMatch } from '../types/grid';
-import { formatRoundTime } from '../utils/analytics';
+import { formatRoundTime, SAFE_COVERAGE_THRESHOLD_PCT } from '../utils/analytics';
 import { buildRosterEconRows, getAgentColor, getAgentInitials } from '../utils/timeline';
 
 /* ---------------- SCOREBOARD TAB: Top 5 Setups + Scouted Roster ---------------- */
@@ -21,7 +21,8 @@ export function ScoreboardView({
     analytics.rounds,
     allMatches,
     filters.team,
-    analytics.operatorStats.primaryOpPlayer
+    analytics.operatorStats.primaryOpPlayer,
+    filters.map
   );
 
   return (
@@ -103,9 +104,14 @@ export function ScoreboardView({
 
       {/* Scouted Team Roster Summary Table */}
       <section aria-label="Scouted Team Roster Summary">
-        <h2 className="mb-2.5 font-display text-xl font-bold tracking-[0.06em] uppercase text-[#ECE8E1]">
-          Scouted Roster Tendencies
-        </h2>
+        <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-xl font-bold tracking-[0.06em] uppercase text-[#ECE8E1]">
+            Scouted Roster Tendencies
+          </h2>
+          <span className="font-mono text-[10px] uppercase text-[#8B9BB4]">
+            Individual econ &amp; loadout estimated from round buy
+          </span>
+        </div>
         <div className="space-y-1">
           {rosterRows.map((row) => (
             <div
@@ -212,7 +218,9 @@ export function PerformanceView({
           <div className="border border-[#ECE8E1]/10 bg-[#0F1923]/70 p-3">
             <div className="font-mono text-[10px] uppercase text-[#8B9BB4]">Avg First Contact</div>
             <div className="mt-1 font-display text-3xl font-extrabold text-[#ECE8E1] tabular-nums">
-              {formatRoundTime(operatorStats.avgFirstContactSec)}
+              {operatorStats.avgFirstContactSec !== null
+                ? formatRoundTime(operatorStats.avgFirstContactSec)
+                : 'N/A'}
             </div>
           </div>
 
@@ -236,21 +244,25 @@ export function PerformanceView({
               Aggression vs. Anchor
             </span>
             <span className="font-mono text-[11px] font-bold text-[#1EE0B2] tabular-nums">
-              {operatorStats.styleLabel} ({operatorStats.aggressionIndex}/100)
+              {operatorStats.aggressionIndex !== null
+                ? `${operatorStats.styleLabel} (${operatorStats.aggressionIndex}/100)`
+                : 'N/A'}
             </span>
           </div>
 
           <div className="relative mt-3 h-2.5 w-full bg-gradient-to-r from-[#1EE0B2]/45 via-[#ECE8E1]/15 to-[#FF4655]/65">
             <span aria-hidden="true" className="absolute left-1/2 top-0 h-2.5 w-px bg-[#ECE8E1]/40" />
-            <div
-              role="meter"
-              aria-label="Operator aggression index"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={operatorStats.aggressionIndex}
-              className="absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 bg-[#ECE8E1] shadow"
-              style={{ left: `${Math.max(4, Math.min(96, operatorStats.aggressionIndex))}%` }}
-            />
+            {operatorStats.aggressionIndex !== null && (
+              <div
+                role="meter"
+                aria-label="Operator aggression index"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={operatorStats.aggressionIndex}
+                className="absolute top-1/2 h-4 w-2 -translate-x-1/2 -translate-y-1/2 bg-[#ECE8E1] shadow"
+                style={{ left: `${Math.max(4, Math.min(96, operatorStats.aggressionIndex))}%` }}
+              />
+            )}
           </div>
 
           <div className="mt-1.5 flex justify-between font-mono text-[9.5px] uppercase text-[#8B9BB4]">
@@ -294,7 +306,9 @@ export function PerformanceView({
                 <span className="text-[#ECE8E1]/85">
                   {hovered.coveragePct}% active · {hovered.totalEvents} casts
                   {hovered.opDeathsInBucket > 0 && (
-                    <span className="ml-2 text-[#FF4655]">· {hovered.opDeathsInBucket} Op death</span>
+                    <span className="ml-2 text-[#FF4655]">
+                      · {hovered.opDeathsInBucket} Op death{hovered.opDeathsInBucket === 1 ? '' : 's'}
+                    </span>
                   )}
                 </span>
               </>
@@ -307,10 +321,10 @@ export function PerformanceView({
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#ECE8E1]/25"
-              style={{ bottom: '60%' }}
+              style={{ bottom: `${SAFE_COVERAGE_THRESHOLD_PCT}%` }}
             >
               <span className="absolute right-0 -top-4 font-mono text-[9px] text-[#8B9BB4]">
-                60% safe
+                {SAFE_COVERAGE_THRESHOLD_PCT}% safe
               </span>
             </div>
 

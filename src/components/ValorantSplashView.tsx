@@ -109,6 +109,17 @@ export function ValorantSplashView({
             draggable={false}
             className="h-full w-full select-none object-cover object-[42%_18%]"
           />
+          <svg
+            viewBox="0 0 1920 1080"
+            preserveAspectRatio="xMidYMin slice"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            <rect x="1480" y="450" width="440" height="275" fill="#ece7e1" />
+            <rect x="52" y="34" width="38" height="132" fill="#ece7e1" />
+            <rect x="1790" y="25" width="90" height="90" fill="#ece7e1" />
+            <rect x="1845" y="0" width="75" height="1080" fill="#ece7e1" />
+          </svg>
         </div>
         {/* Crisp coral-red hairline accent along the diagonal cut */}
         <svg

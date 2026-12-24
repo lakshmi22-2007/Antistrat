@@ -157,7 +157,8 @@ export function ValorantTimelineView({
             <span className="font-semibold text-[#1EE0B2]">
               {avgLoadoutDisplay.toLocaleString()}
             </span>{' '}
-            / <span className="text-[#FF4655]">{focusedRound?.buyType ?? filters.buyType}</span>
+            <span className="text-[#8B9BB4]/60">·</span>{' '}
+            <span className="text-[#ECE8E1]/85">{focusedRound?.buyType ?? filters.buyType}</span>
           </div>
           <div>
             Op Pick (Full Buy):{' '}
@@ -166,7 +167,9 @@ export function ValorantTimelineView({
             </span>{' '}
             · Contact:{' '}
             <span className="text-[#ECE8E1]">
-              {formatRoundTime(analytics.operatorStats.avgFirstContactSec)}
+              {analytics.operatorStats.avgFirstContactSec !== null
+                ? formatRoundTime(analytics.operatorStats.avgFirstContactSec)
+                : 'N/A'}
             </span>
           </div>
         </div>
@@ -215,8 +218,8 @@ export function ValorantTimelineView({
           <span>Player</span>
           <span className="text-center">K</span>
           <span className="text-center">D</span>
-          <span className="text-right">Econ</span>
-          <span className="text-right">Equip</span>
+          <span className="text-right" title="Estimated from round buy value">Est. Econ</span>
+          <span className="text-right" title="Estimated from role and buy type">Est. Equip</span>
         </div>
 
         {/* Scouted Roster Rows (Teal + Gold for Primary Operator) */}
@@ -285,7 +288,7 @@ export function ValorantTimelineView({
               onClick={onOpenAntiStrat}
               className="font-mono text-[10px] font-semibold uppercase text-[#1EE0B2] hover:underline"
             >
-              View All 3 →
+              View All {analytics.vulnerableWindows.length} →
             </button>
           </div>
 

@@ -244,6 +244,19 @@ export default function App() {
 
   const handleAddMatches = (matches: GridMatch[]) => {
     setCustomMatches((prev) => [...prev, ...matches]);
+    const first = matches[0];
+    if (first) {
+      setIsPlaying(false);
+      setFilters((prev) => ({
+        ...prev,
+        map: first.map,
+        team: first.team,
+        buyType: 'All',
+        player: 'All',
+      }));
+      setHighlightedRoundId(null);
+      setClockSec(78);
+    }
   };
 
   const handleRemoveCustomMatch = (matchId: string) => {

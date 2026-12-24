@@ -367,9 +367,16 @@ export function ValorantHomeView({
                 <div className="flex items-center gap-1.5 text-xs font-bold text-[#1EE0B2] tabular-nums">
                   <span>{lobbyAnalytics.vulnerableWindows.length}/3</span>
                   <span className="flex gap-0.5" aria-hidden="true">
-                    <span className="h-1.5 w-3 bg-[#1EE0B2]" />
-                    <span className="h-1.5 w-3 bg-[#1EE0B2]" />
-                    <span className="h-1.5 w-3 bg-[#1EE0B2]" />
+                    {[0, 1, 2].map((idx) => (
+                      <span
+                        key={idx}
+                        className={`h-1.5 w-3 ${
+                          idx < lobbyAnalytics.vulnerableWindows.length
+                            ? 'bg-[#1EE0B2]'
+                            : 'bg-[#ECE8E1]/18'
+                        }`}
+                      />
+                    ))}
                   </span>
                 </div>
               </div>

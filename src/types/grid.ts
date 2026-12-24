@@ -193,13 +193,13 @@ export interface OperatorStats {
   postPistolRoundsCount: number;
   postPistolOpCount: number;
   postPistolForcePct: number;
-  avgFirstContactSec: number;
+  avgFirstContactSec: number | null;
   opKills: number;
   opDeaths: number;
   opKdRatio: number;
-  /** 0 = pure Anchor, 100 = hyper-Aggressive */
-  aggressionIndex: number;
-  styleLabel: 'Deep Anchor' | 'Controlled' | 'Balanced' | 'Hybrid Aggro' | 'First-Contact Hunter';
+  /** 0 = pure Anchor, 100 = hyper-Aggressive, or null when no Operator rounds exist */
+  aggressionIndex: number | null;
+  styleLabel: 'N/A' | 'Deep Anchor' | 'Controlled' | 'Balanced' | 'Hybrid Aggro' | 'First-Contact Hunter';
   primaryOpPlayer: string;
   topTrigger: string;
   sightlines: Array<{

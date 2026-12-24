@@ -11,6 +11,9 @@ import {
 } from '../types/grid';
 import { MAP_METADATA } from '../data/maps';
 
+export const SAFE_COVERAGE_THRESHOLD_PCT = 60;
+export const CRITICAL_COVERAGE_THRESHOLD_PCT = 36;
+
 /** Convert seconds remaining (100..0) into crisp MM:SS round clock string */
 export function formatRoundTime(seconds: number): string {
   const s = Math.max(0, Math.min(100, Math.round(seconds)));
@@ -185,14 +188,14 @@ function buildCoverageBuckets(rounds: GridRound[], playerFilter: string): Covera
     const coveragePct =
       rounds.length === 0 ? 0 : Math.min(100, Math.round((coveredRoundCount / rounds.length) * 100));
 
-    // Only treat meaningful tactical mid-round buckets (1:40 down to 0:20) as gap severities
-    const isGap = start <= 80 && start >= 30 && coveragePct < 58;
+    // Align severity and isGap identically with the 60% safe threshold line on the chart
+    const isGap = rounds.length > 0 && coveragePct < SAFE_COVERAGE_THRESHOLD_PCT;
     const severity: CoverageBucket['severity'] =
       rounds.length === 0
         ? 'solid'
-        : coveragePct < 36
+        : coveragePct < CRITICAL_COVERAGE_THRESHOLD_PCT
         ? 'red'
-        : coveragePct < 58
+        : coveragePct < SAFE_COVERAGE_THRESHOLD_PCT
         ? 'amber'
         : 'solid';
 
@@ -250,23 +253,25 @@ function buildOperatorStats(rounds: GridRound[], playerFilter: string): Operator
     }
   }
 
+  // Strictly compute average first contact timestamp from Operator rounds
   const avgFirstContactSec =
-    rounds.length === 0
-      ? 0
-      : Math.round(rounds.reduce((sum, r) => sum + r.firstContactTimestamp, 0) / rounds.length);
-
-  const rawAggression =
     opRounds.length === 0
-      ? rounds.length === 0
-        ? 50
-        : Math.max(15, Math.min(85, Math.round((avgFirstContactSec - 30) * 1.15)))
+      ? null
+      : Math.round(opRounds.reduce((sum, r) => sum + r.firstContactTimestamp, 0) / opRounds.length);
+
+  // Return null when no Operator rounds exist instead of inventing a synthetic score
+  const rawAggression: number | null =
+    opRounds.length === 0
+      ? null
       : Math.round(
           opRounds.reduce((sum, r) => sum + (r.operatorPickup?.aggressionScore ?? 50), 0) /
             opRounds.length
         );
 
   const styleLabel: OperatorStats['styleLabel'] =
-    rawAggression >= 75
+    rawAggression === null
+      ? 'N/A'
+      : rawAggression >= 75
       ? 'First-Contact Hunter'
       : rawAggression >= 60
       ? 'Hybrid Aggro'
@@ -326,8 +331,38 @@ function buildOperatorStats(rounds: GridRound[], playerFilter: string): Operator
     aggressionIndex: rawAggression,
     styleLabel,
     primaryOpPlayer: topEntry(playerCounts, playerFilter === 'All' ? '—' : playerFilter),
-    topTrigger: topEntry(triggerCounts, 'Full Buy Anchor'),
+    topTrigger: topEntry(triggerCounts, opRounds.length === 0 ? 'N/A' : 'Full Buy Anchor'),
     sightlines,
+  };
+}
+
+/** Find the most frequent string value (true mode) in a list */
+function findModeZone(items: Array<{ zone: string; x: number; y: number }>): {
+  zone: string;
+  x: number;
+  y: number;
+} | null {
+  if (items.length === 0) return null;
+  const counts = new Map<string, { count: number; sumX: number; sumY: number }>();
+  for (const item of items) {
+    const existing = counts.get(item.zone) ?? { count: 0, sumX: 0, sumY: 0 };
+    existing.count += 1;
+    existing.sumX += item.x;
+    existing.sumY += item.y;
+    counts.set(item.zone, existing);
+  }
+  let bestZone = '';
+  let bestStats = { count: 0, sumX: 0, sumY: 0 };
+  for (const [zone, stats] of counts.entries()) {
+    if (stats.count > bestStats.count) {
+      bestZone = zone;
+      bestStats = stats;
+    }
+  }
+  return {
+    zone: bestZone,
+    x: Number((bestStats.sumX / bestStats.count).toFixed(1)),
+    y: Number((bestStats.sumY / bestStats.count).toFixed(1)),
   };
 }
 
@@ -340,13 +375,14 @@ function buildVulnerableWindows(
   if (rounds.length === 0) return [];
 
   const windows: VulnerableWindow[] = [];
-
-  // Default anchor coordinates per map sourced from MAP_METADATA (supports all 13 maps)
   const anchors = MAP_METADATA[filters.map]?.anchors ?? MAP_METADATA.Ascent.anchors;
+  const playerFilter = filters.player;
+  const overallWr = Math.round((rounds.filter((r) => r.won).length / rounds.length) * 100);
 
-  // Window 1: Weakest tactical utility coverage bucket between 1:30 and 0:20
-  const tacticalBuckets = buckets.filter((b) => b.startSec <= 90 && b.startSec >= 30);
-  const sortedGaps = [...tacticalBuckets].sort(
+  const matchesPlayer = (player: string) => playerFilter === 'All' || player === playerFilter;
+
+  // Window 1: Weakest utility coverage bucket across all 10 windows (honors player filter)
+  const sortedGaps = [...buckets].sort(
     (a, b) => a.coveragePct - b.coveragePct || b.opDeathsInBucket - a.opDeathsInBucket
   );
   const worstGap = sortedGaps[0];
@@ -354,137 +390,178 @@ function buildVulnerableWindows(
   if (worstGap) {
     const gapRounds = rounds.filter((r) => {
       const hasActive = r.utility.some((u) => {
+        if (!matchesPlayer(u.player)) return false;
         const end = Math.max(0, u.timestamp - Math.max(4, u.duration));
         return u.timestamp >= worstGap.endSec && end <= worstGap.startSec;
       });
-      return !hasActive || !r.won;
+      return !hasActive;
     });
-    const punishedWr =
-      gapRounds.length === 0 ? 0 : Math.round((gapRounds.filter((r) => r.won).length / gapRounds.length) * 100);
-    const overallWr = Math.round((rounds.filter((r) => r.won).length / rounds.length) * 100);
-    const drop = Math.max(11, Math.min(34, overallWr - punishedWr + 14));
-    const zoneAnchor = anchors[1];
-    const lostRounds = gapRounds.filter((r) => !r.won).slice(0, 3);
-    const supporting = (lostRounds.length > 0 ? lostRounds : rounds.slice(0, 3)).map((r) => r.roundId);
+    const evalGapRounds = gapRounds.length > 0 ? gapRounds : rounds;
+    const punishedWr = Math.round(
+      (evalGapRounds.filter((r) => r.won).length / evalGapRounds.length) * 100
+    );
+    const drop = Math.max(0, overallWr - punishedWr);
+
+    // Derive the actual exposed zone from utility in the gap/lost rounds (mode), never hardcoded anchors[1]
+    const zoneCandidates = evalGapRounds.flatMap((r) =>
+      r.utility
+        .filter((u) => matchesPlayer(u.player))
+        .map((u) => ({ zone: u.zone, x: u.x, y: u.y }))
+    );
+    const fallbackZone = findModeZone(
+      rounds.flatMap((r) =>
+        r.utility
+          .filter((u) => matchesPlayer(u.player))
+          .map((u) => ({ zone: u.zone, x: u.x, y: u.y }))
+      )
+    );
+    const derivedZone = findModeZone(zoneCandidates) ?? fallbackZone ?? anchors[0];
+
+    const lostRounds = evalGapRounds.filter((r) => !r.won).slice(0, 3);
+    const supporting = (lostRounds.length > 0 ? lostRounds : evalGapRounds.slice(0, 3)).map(
+      (r) => r.roundId
+    );
 
     windows.push({
       id: 'vw-coverage-gap',
-      title: `Utility Fade Gap at ${zoneAnchor.zone}`,
-      zone: zoneAnchor.zone,
+      title: `Utility Fade Gap at ${derivedZone.zone}`,
+      zone: derivedZone.zone,
       startSec: worstGap.startSec,
       endSec: worstGap.endSec,
       timeRangeLabel: `${formatRoundTime(worstGap.startSec)} – ${formatRoundTime(worstGap.endSec)}`,
-      severity: worstGap.coveragePct < 38 ? 'critical' : 'high',
+      severity: worstGap.coveragePct < CRITICAL_COVERAGE_THRESHOLD_PCT ? 'critical' : 'high',
       winRateDropPct: drop,
-      description: `Active utility drops to ${worstGap.coveragePct}% coverage between ${formatRoundTime(worstGap.startSec)} and ${formatRoundTime(worstGap.endSec)}, leaving ${zoneAnchor.zone} open without smoke or recon refresh.`,
-      exploitPlay: `Silent-walk ${zoneAnchor.zone} as soon as initial utility fades at ${formatRoundTime(worstGap.startSec)} and collapse before rotations settle.`,
+      description: `Active utility drops to ${worstGap.coveragePct}% coverage between ${formatRoundTime(worstGap.startSec)} and ${formatRoundTime(worstGap.endSec)} (${evalGapRounds.length} uncovered round${evalGapRounds.length === 1 ? '' : 's'}, ${punishedWr}% WR vs ${overallWr}% overall).`,
+      exploitPlay: `Silent-walk ${derivedZone.zone} as soon as initial utility fades at ${formatRoundTime(worstGap.startSec)} and collapse before rotations settle.`,
       supportingRoundIds: supporting,
-      centerX: zoneAnchor.x,
-      centerY: zoneAnchor.y,
+      centerX: derivedZone.x,
+      centerY: derivedZone.y,
       radius: 10,
     });
   }
 
-  // Window 2: Operator duel punishment cluster
-  const opDeathRounds = rounds.filter((r) =>
-    r.duels.some((d) => d.isOperator && d.outcome === 'death')
-  );
-  const opDeathsAll = opDeathRounds.flatMap((r) =>
+  // Window 2: Operator duel punishment cluster (honors player filter + true mode zone)
+  const opDeathsAll = rounds.flatMap((r) =>
     r.duels
-      .filter((d) => d.isOperator && d.outcome === 'death')
+      .filter((d) => d.isOperator && d.outcome === 'death' && matchesPlayer(d.player))
       .map((d) => ({ round: r, duel: d }))
   );
+  const opDeathRoundIds = new Set(opDeathsAll.map((item) => item.round.roundId));
+  const opDeathRounds = rounds.filter((r) => opDeathRoundIds.has(r.roundId));
 
   if (opDeathsAll.length > 0) {
     const avgTime = Math.round(
       opDeathsAll.reduce((s, item) => s + item.duel.timestamp, 0) / opDeathsAll.length
     );
-    const avgX = opDeathsAll.reduce((s, item) => s + item.duel.x1, 0) / opDeathsAll.length;
-    const avgY = opDeathsAll.reduce((s, item) => s + item.duel.y1, 0) / opDeathsAll.length;
-    const topZone = opDeathsAll[0].duel.zone;
+    const modeZone = findModeZone(
+      opDeathsAll.map((item) => ({
+        zone: item.duel.zone,
+        x: item.duel.x1,
+        y: item.duel.y1,
+      }))
+    )!;
     const startSec = Math.min(98, avgTime + 5);
     const endSec = Math.max(10, avgTime - 8);
     const wrWhenDead = Math.round(
       (opDeathRounds.filter((r) => r.won).length / opDeathRounds.length) * 100
     );
-    const overallWr = Math.round((rounds.filter((r) => r.won).length / rounds.length) * 100);
-    const drop = Math.max(14, Math.min(42, overallWr - wrWhenDead + 12));
+    const drop = Math.max(0, overallWr - wrWhenDead);
 
     windows.push({
       id: 'vw-op-punish',
-      title: `Over-Exposed Op Line (${topZone})`,
-      zone: topZone,
+      title: `Over-Exposed Op Line (${modeZone.zone})`,
+      zone: modeZone.zone,
       startSec,
       endSec,
       timeRangeLabel: `${formatRoundTime(startSec)} – ${formatRoundTime(endSec)}`,
-      severity: 'critical',
+      severity: drop >= 20 || opDeathsAll.length >= 2 ? 'critical' : 'high',
       winRateDropPct: drop,
-      description: `${operatorStats.primaryOpPlayer} lost ${opDeathsAll.length} Operator duel${opDeathsAll.length === 1 ? '' : 's'} around ${formatRoundTime(avgTime)} in ${topZone}, collapsing round win probability.`,
-      exploitPlay: `Pre-flash or stun ${topZone} right at ${formatRoundTime(startSec)} to force the Op off-angle and trade immediately.`,
-      supportingRoundIds: Array.from(new Set(opDeathRounds.map((r) => r.roundId))).slice(0, 3),
-      centerX: Number(avgX.toFixed(1)),
-      centerY: Number(avgY.toFixed(1)),
+      description: `${operatorStats.primaryOpPlayer} lost ${opDeathsAll.length} Operator duel${opDeathsAll.length === 1 ? '' : 's'} around ${formatRoundTime(avgTime)} most often in ${modeZone.zone} (${wrWhenDead}% round WR vs ${overallWr}% overall).`,
+      exploitPlay: `Pre-flash or stun ${modeZone.zone} right at ${formatRoundTime(startSec)} to force the Op off-angle and trade immediately.`,
+      supportingRoundIds: Array.from(opDeathRoundIds).slice(0, 3),
+      centerX: modeZone.x,
+      centerY: modeZone.y,
       radius: 9,
     });
-  } else {
-    const anchor = anchors[0];
-    const startSec = Math.min(96, Math.max(55, operatorStats.avgFirstContactSec + 6));
-    const endSec = Math.max(25, startSec - 14);
+  } else if (operatorStats.avgFirstContactSec !== null) {
+    const modeSightlineZone = findModeZone(
+      operatorStats.sightlines.map((s) => ({ zone: s.label, x: s.x1, y: s.y1 }))
+    );
+    const targetZone = modeSightlineZone ?? anchors[0];
+    const startSec = Math.min(96, Math.max(20, operatorStats.avgFirstContactSec + 6));
+    const endSec = Math.max(0, startSec - 14);
     windows.push({
       id: 'vw-op-timing',
-      title: `Predictable First Contact (${anchor.zone})`,
-      zone: anchor.zone,
+      title: `Predictable Op Contact (${targetZone.zone})`,
+      zone: targetZone.zone,
       startSec,
       endSec,
       timeRangeLabel: `${formatRoundTime(startSec)} – ${formatRoundTime(endSec)}`,
       severity: 'moderate',
-      winRateDropPct: 16,
-      description: `First contact consistently clusters near ${formatRoundTime(operatorStats.avgFirstContactSec)}, giving predictable anti-flash and pre-aim windows.`,
-      exploitPlay: `Hold passive crossfire until ${formatRoundTime(endSec)} and counter-flash the opening swing at ${anchor.zone}.`,
+      winRateDropPct: 0,
+      description: `No Operator deaths recorded in this slice; Op first contact clusters near ${formatRoundTime(operatorStats.avgFirstContactSec)}.`,
+      exploitPlay: `Hold passive crossfire until ${formatRoundTime(endSec)} and counter-flash the opening swing at ${targetZone.zone}.`,
       supportingRoundIds: rounds.slice(0, 3).map((r) => r.roundId),
-      centerX: anchor.x,
-      centerY: anchor.y,
+      centerX: targetZone.x,
+      centerY: targetZone.y,
       radius: 9,
     });
   }
 
-  // Window 3: Highest-frequency repeated setup counter window (weakest choke or early smoke burn)
+  // Window 3: Lowest-WR repeated setup smoke fade window (honors player filter, zero synthetic WR floor)
   const setupMap = new Map<string, GridRound[]>();
   for (const r of rounds) {
     const arr = setupMap.get(r.setupName) ?? [];
     arr.push(r);
     setupMap.set(r.setupName, arr);
   }
-  const sortedSetups = Array.from(setupMap.entries()).sort((a, b) => b[1].length - a[1].length);
+  const sortedSetups = Array.from(setupMap.entries()).sort((a, b) => {
+    const wrA = a[1].filter((r) => r.won).length / a[1].length;
+    const wrB = b[1].filter((r) => r.won).length / b[1].length;
+    return wrA - wrB || b[1].length - a[1].length;
+  });
   const weakSetupEntry =
     sortedSetups.find(([, rs]) => rs.length >= 2 && rs.filter((r) => r.won).length / rs.length < 0.6) ??
-    sortedSetups[sortedSetups.length - 1];
+    sortedSetups[0];
 
   if (weakSetupEntry) {
     const [name, sRounds] = weakSetupEntry;
-    const smokeTimes = sRounds.flatMap((r) => r.utility.filter((u) => u.type === 'Smoke').map((u) => u.timestamp));
-    const avgSmoke = smokeTimes.length > 0 ? Math.round(smokeTimes.reduce((a, b) => a + b, 0) / smokeTimes.length) : 82;
-    const fadeStart = Math.max(25, avgSmoke - 14);
+    const smokeTimes = sRounds.flatMap((r) =>
+      r.utility
+        .filter((u) => u.type === 'Smoke' && matchesPlayer(u.player))
+        .map((u) => u.timestamp)
+    );
+    const anyUtilTimes = sRounds.flatMap((r) =>
+      r.utility.filter((u) => matchesPlayer(u.player)).map((u) => u.timestamp)
+    );
+    const refTimes = smokeTimes.length > 0 ? smokeTimes : anyUtilTimes;
+    const avgRefTime =
+      refTimes.length > 0
+        ? Math.round(refTimes.reduce((a, b) => a + b, 0) / refTimes.length)
+        : 82;
+    const fadeStart = Math.max(25, avgRefTime - 14);
     const fadeEnd = Math.max(10, fadeStart - 12);
     const wr = Math.round((sRounds.filter((r) => r.won).length / sRounds.length) * 100);
-    const overallWr = Math.round((rounds.filter((r) => r.won).length / rounds.length) * 100);
-    const zoneAnchor = anchors[2];
-    const firstUtil = sRounds[0]?.utility[0];
+    const drop = Math.max(0, overallWr - wr);
+    const firstUtil = sRounds
+      .flatMap((r) => r.utility)
+      .find((u) => matchesPlayer(u.player));
+    const zoneLabel = sRounds[0]?.setupZone ?? firstUtil?.zone ?? anchors[0].zone;
 
     windows.push({
       id: 'vw-setup-punish',
       title: `Re-Hit Timing vs. ${name.split(' ')[0]} Default`,
-      zone: sRounds[0]?.setupZone ?? zoneAnchor.zone,
+      zone: zoneLabel,
       startSec: fadeStart,
       endSec: fadeEnd,
       timeRangeLabel: `${formatRoundTime(fadeStart)} – ${formatRoundTime(fadeEnd)}`,
       severity: wr < 50 ? 'high' : 'moderate',
-      winRateDropPct: Math.max(10, Math.min(45, overallWr - wr > 0 ? overallWr - wr : 12)),
-      description: `During "${name}" (${sRounds.length} round${sRounds.length === 1 ? '' : 's'}, ${wr}% WR), primary stall smokes expire near ${formatRoundTime(fadeStart)}, creating a repeatable hit window.`,
-      exploitPlay: sRounds[0]?.counterUtilityHint ?? `Re-pressure ${zoneAnchor.zone} after the initial smoke fades.`,
+      winRateDropPct: drop,
+      description: `During "${name}" (${sRounds.length} round${sRounds.length === 1 ? '' : 's'}, ${wr}% WR vs ${overallWr}% overall), primary utility fades near ${formatRoundTime(fadeStart)}.`,
+      exploitPlay: sRounds[0]?.counterUtilityHint ?? `Re-pressure ${zoneLabel} after initial utility fades.`,
       supportingRoundIds: sRounds.slice(0, 3).map((r) => r.roundId),
-      centerX: firstUtil ? firstUtil.x : zoneAnchor.x,
-      centerY: firstUtil ? firstUtil.y : zoneAnchor.y,
+      centerX: firstUtil ? firstUtil.x : anchors[0].x,
+      centerY: firstUtil ? firstUtil.y : anchors[0].y,
       radius: 8.5,
     });
   }

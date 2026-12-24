@@ -313,6 +313,19 @@ export function ValorantTopBar({
                 </option>
               ))}
             </select>
+            <select
+              aria-label="Mobile Focus Player"
+              value={filters.player}
+              onChange={(e) => onChange({ player: e.target.value })}
+              className="h-[28px] border border-[#ECE8E1]/15 bg-[#0F1923] px-2 font-mono text-[11px] text-[#ECE8E1]"
+            >
+              <option value="All">All Players</option>
+              {players.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
           </div>
         )}
       </header>

@@ -5,6 +5,7 @@ import {
   GridMatch,
   GridRound,
   MapId,
+  OperatorPickup,
   Side,
   UtilityEvent,
 } from '../types/grid';
@@ -21,15 +22,34 @@ const VALID_MAPS = new Set<MapId>(ALL_MAPS);
 const VALID_SIDES = new Set<Side>(['Defense', 'Attack']);
 const VALID_BUYS = new Set<BuyType>(['Full Buy', 'Eco', 'Pistol']);
 const VALID_ABILITIES = new Set<AbilityType>(['Smoke', 'Recon', 'Trap', 'Flash']);
+const VALID_TRIGGERS = new Set<OperatorPickup['trigger']>([
+  'Full Buy Anchor',
+  'Post-Pistol Force',
+  'Saved Op',
+  'Bonus Round Gamble',
+  'Hero Buy',
+]);
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
 }
 
-function normalizeMap(raw: unknown): MapId {
-  const s = String(raw ?? '').trim().toLowerCase();
-  const match = ALL_MAPS.find((m) => s.includes(m.toLowerCase()));
-  return match ?? 'Ascent';
+/** Parse a finite number without falsy-coercing valid 0 values */
+function toFiniteNumber(value: unknown, fallback: number): number {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string' && value.trim() === '') return fallback;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+}
+
+/** Match a map name strictly against the 13 official VALORANT maps (returns null on unknown) */
+function resolveMapName(raw: unknown): MapId | null {
+  if (typeof raw !== 'string') return null;
+  const s = raw.trim().toLowerCase();
+  if (!s) return null;
+  const exact = ALL_MAPS.find((m) => m.toLowerCase() === s);
+  if (exact) return exact;
+  return ALL_MAPS.find((m) => s.includes(m.toLowerCase())) ?? null;
 }
 
 function normalizeSide(raw: unknown): Side {
@@ -50,6 +70,19 @@ function normalizeAbility(raw: unknown): AbilityType {
   if (s.includes('trap') || s.includes('wire') || s.includes('turret') || s.includes('alarm')) return 'Trap';
   if (s.includes('flash') || s.includes('blind') || s.includes('rose')) return 'Flash';
   return 'Smoke';
+}
+
+function normalizeTrigger(raw: unknown): OperatorPickup['trigger'] {
+  const s = String(raw ?? '').trim();
+  if (VALID_TRIGGERS.has(s as OperatorPickup['trigger'])) {
+    return s as OperatorPickup['trigger'];
+  }
+  const lower = s.toLowerCase();
+  if (lower.includes('post-pistol') || lower.includes('pistol')) return 'Post-Pistol Force';
+  if (lower.includes('saved')) return 'Saved Op';
+  if (lower.includes('bonus')) return 'Bonus Round Gamble';
+  if (lower.includes('hero')) return 'Hero Buy';
+  return 'Full Buy Anchor';
 }
 
 function isGridMatchLike(obj: unknown): obj is GridMatch {
@@ -74,10 +107,10 @@ function sanitizeRound(raw: GridRound, idx: number, matchId: string): GridRound 
         player: String(u.player || 'Unknown'),
         abilityName: String(u.abilityName || 'Dark Cover'),
         type: VALID_ABILITIES.has(u.type) ? u.type : normalizeAbility(u.type),
-        x: clamp(Number(u.x) || 50, 0, 100),
-        y: clamp(Number(u.y) || 50, 0, 100),
-        timestamp: clamp(Number(u.timestamp) || 75, 0, 100),
-        duration: clamp(Number(u.duration) || 12, 2, 60),
+        x: clamp(toFiniteNumber(u.x, 50), 0, 100),
+        y: clamp(toFiniteNumber(u.y, 50), 0, 100),
+        timestamp: clamp(toFiniteNumber(u.timestamp, 75), 0, 100),
+        duration: clamp(toFiniteNumber(u.duration, 12), 2, 60),
         zone: String(u.zone || 'Mid'),
       }))
     : [];
@@ -85,10 +118,10 @@ function sanitizeRound(raw: GridRound, idx: number, matchId: string): GridRound 
   const duels: DuelVector[] = Array.isArray(raw.duels)
     ? raw.duels.map((d, dIdx) => ({
         id: d.id || `${matchId}-R${idx + 1}-D${dIdx + 1}`,
-        x1: clamp(Number(d.x1) || 50, 0, 100),
-        y1: clamp(Number(d.y1) || 50, 0, 100),
-        x2: clamp(Number(d.x2) || 55, 0, 100),
-        y2: clamp(Number(d.y2) || 45, 0, 100),
+        x1: clamp(toFiniteNumber(d.x1, 50), 0, 100),
+        y1: clamp(toFiniteNumber(d.y1, 50), 0, 100),
+        x2: clamp(toFiniteNumber(d.x2, 55), 0, 100),
+        y2: clamp(toFiniteNumber(d.y2, 45), 0, 100),
         player: String(d.player || 'Unknown'),
         agent: String(d.agent || 'Jett'),
         opponentPlayer: String(d.opponentPlayer || 'Opponent'),
@@ -96,26 +129,44 @@ function sanitizeRound(raw: GridRound, idx: number, matchId: string): GridRound 
         outcome: d.outcome === 'death' ? 'death' : 'kill',
         isOpeningDuel: Boolean(d.isOpeningDuel),
         isOperator: Boolean(d.isOperator || d.weapon === 'Operator'),
-        timestamp: clamp(Number(d.timestamp) || 68, 0, 100),
+        timestamp: clamp(toFiniteNumber(d.timestamp, 68), 0, 100),
         zone: String(d.zone || 'Mid'),
       }))
     : [];
 
+  const operatorPickup: OperatorPickup | undefined = raw.operatorPickup
+    ? {
+        player: String(raw.operatorPickup.player || 'Unknown'),
+        agent: String(raw.operatorPickup.agent || 'Jett'),
+        trigger: normalizeTrigger(raw.operatorPickup.trigger),
+        bankAfter: Math.max(0, toFiniteNumber(raw.operatorPickup.bankAfter, 1200)),
+        holdStart: clamp(toFiniteNumber(raw.operatorPickup.holdStart, 88), 0, 100),
+        aggressionScore: clamp(toFiniteNumber(raw.operatorPickup.aggressionScore, 50), 0, 100),
+        sightline: {
+          x1: clamp(toFiniteNumber(raw.operatorPickup.sightline?.x1, 50), 0, 100),
+          y1: clamp(toFiniteNumber(raw.operatorPickup.sightline?.y1, 30), 0, 100),
+          x2: clamp(toFiniteNumber(raw.operatorPickup.sightline?.x2, 50), 0, 100),
+          y2: clamp(toFiniteNumber(raw.operatorPickup.sightline?.y2, 58), 0, 100),
+          label: String(raw.operatorPickup.sightline?.label || 'Operator Hold'),
+        },
+      }
+    : undefined;
+
   return {
     roundId: String(raw.roundId || `${matchId}-R${String(idx + 1).padStart(2, '0')}`),
-    roundNumber: Number(raw.roundNumber) || idx + 1,
+    roundNumber: Math.max(1, toFiniteNumber(raw.roundNumber, idx + 1)),
     side: safeMapSide,
     buyType: safeBuy,
     won: Boolean(raw.won),
-    firstContactTimestamp: clamp(Number(raw.firstContactTimestamp) || 70, 0, 100),
+    firstContactTimestamp: clamp(toFiniteNumber(raw.firstContactTimestamp, 70), 0, 100),
     isPostPistol: Boolean(raw.isPostPistol),
-    loadoutValue: Number(raw.loadoutValue) || 20000,
+    loadoutValue: Math.max(0, toFiniteNumber(raw.loadoutValue, 20000)),
     setupName: String(raw.setupName || 'Custom Default'),
     setupZone: String(raw.setupZone || 'Mid'),
     counterUtilityHint: String(
       raw.counterUtilityHint || 'Contest early info before initial smoke fade'
     ),
-    operatorPickup: raw.operatorPickup,
+    operatorPickup,
     utility,
     duels,
   };
@@ -138,10 +189,19 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
     const items = Array.isArray(parsed) ? parsed : [parsed];
     const matchLikes = items.filter(isGridMatchLike);
     if (matchLikes.length > 0) {
-      const normalized: GridMatch[] = matchLikes.map((m, idx) => {
-        const map = VALID_MAPS.has(m.map) ? m.map : normalizeMap(m.map);
+      const normalized: GridMatch[] = [];
+      for (let idx = 0; idx < matchLikes.length; idx++) {
+        const m = matchLikes[idx];
+        const map = VALID_MAPS.has(m.map) ? m.map : resolveMapName(m.map);
+        if (!map) {
+          return {
+            ok: false,
+            matches: [],
+            error: `Unknown map "${String(m.map)}". Valid maps: ${ALL_MAPS.join(', ')}.`,
+          };
+        }
         const matchId = m.matchId || `GRID-IMP-${Date.now().toString().slice(-4)}-${idx + 1}`;
-        return {
+        normalized.push({
           matchId,
           seriesId: m.seriesId || 'GRID-IMPORT',
           event: m.event || `Imported (${filename})`,
@@ -156,8 +216,8 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
               ? m.roster
               : [{ player: 'ImportedDuelist', agent: 'Jett', role: 'Duelist' }],
           rounds: m.rounds.map((r, rIdx) => sanitizeRound(r, rIdx, matchId)),
-        };
-      });
+        });
+      }
       const totalRounds = normalized.reduce((s, m) => s + m.rounds.length, 0);
       return {
         ok: true,
@@ -206,15 +266,25 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
     (item): item is GridMatch => isGridMatchLike(item)
   );
   if (matchLines.length > 0) {
-    const normalized: GridMatch[] = matchLines.map((m, idx) => {
+    const normalized: GridMatch[] = [];
+    for (let idx = 0; idx < matchLines.length; idx++) {
+      const m = matchLines[idx];
+      const map = VALID_MAPS.has(m.map) ? m.map : resolveMapName(m.map);
+      if (!map) {
+        return {
+          ok: false,
+          matches: [],
+          error: `Unknown map "${String(m.map)}". Valid maps: ${ALL_MAPS.join(', ')}.`,
+        };
+      }
       const matchId = m.matchId || `GRID-JL-${Date.now().toString().slice(-4)}-${idx + 1}`;
-      return {
+      normalized.push({
         ...m,
         matchId,
         seriesId: m.seriesId || 'GRID-IMPORT',
         event: m.event || `Imported (${filename})`,
         date: m.date || new Date().toISOString().slice(0, 10),
-        map: VALID_MAPS.has(m.map) ? m.map : normalizeMap(m.map),
+        map,
         opponent: m.opponent?.trim() || 'Cloud9',
         score: m.score || '13–10',
         isCustomUpload: true,
@@ -223,8 +293,8 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
             ? m.roster
             : [{ player: 'ImportedDuelist', agent: 'Jett', role: 'Duelist' }],
         rounds: m.rounds.map((r, rIdx) => sanitizeRound(r, rIdx, matchId)),
-      };
-    });
+      });
+    }
     const totalRounds = normalized.reduce((s, m) => s + m.rounds.length, 0);
     return {
       ok: true,
@@ -236,7 +306,14 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
   // Otherwise group flat telemetry event records by roundId
   const roundMap = new Map<string, GridRound>();
   const firstMeta = parsedLines[0];
-  const map = normalizeMap(firstMeta.map ?? 'Ascent');
+  const map = resolveMapName(firstMeta.map);
+  if (!map) {
+    return {
+      ok: false,
+      matches: [],
+      error: `Missing or unknown map "${String(firstMeta.map ?? '')}". Valid maps: ${ALL_MAPS.join(', ')}.`,
+    };
+  }
   const team = String(firstMeta.team ?? 'Uploaded Team');
   const opponent = String(firstMeta.opponent ?? 'Cloud9');
   const matchId = String(firstMeta.matchId ?? `GRID-JL-${Date.now().toString().slice(-4)}`);
@@ -249,13 +326,17 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
     if (!round) {
       round = {
         roundId,
-        roundNumber: Number(ev.roundNumber) || roundMap.size + 1,
+        roundNumber: Math.max(1, toFiniteNumber(ev.roundNumber, roundMap.size + 1)),
         side: normalizeSide(ev.side),
         buyType: normalizeBuy(ev.buyType),
         won: ev.won !== undefined ? Boolean(ev.won) : true,
-        firstContactTimestamp: clamp(Number(ev.firstContactTimestamp ?? ev.timestamp ?? 72), 0, 100),
+        firstContactTimestamp: clamp(
+          toFiniteNumber(ev.firstContactTimestamp ?? ev.timestamp, 72),
+          0,
+          100
+        ),
         isPostPistol: Boolean(ev.isPostPistol),
-        loadoutValue: Number(ev.loadoutValue) || 20500,
+        loadoutValue: Math.max(0, toFiniteNumber(ev.loadoutValue, 20500)),
         setupName: String(ev.setupName ?? 'Uploaded GRID Default'),
         setupZone: String(ev.zone ?? ev.setupZone ?? 'Mid'),
         counterUtilityHint: String(
@@ -271,15 +352,47 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
     const agent = String(ev.agent ?? 'Omen');
     rosterSet.set(player, { player, agent, role: String(ev.role ?? 'Flex') });
 
-    const eventType = String(ev.eventType ?? ev.type ?? '').toLowerCase();
-    if (eventType.includes('duel') || eventType.includes('kill') || eventType.includes('death')) {
+    const eventType = String(ev.eventType ?? ev.type ?? '').trim().toLowerCase();
+    if (
+      eventType.includes('op_pickup') ||
+      eventType.includes('operator_pickup') ||
+      eventType === 'op'
+    ) {
+      const originX = clamp(toFiniteNumber(ev.x1 ?? ev.x, 50), 0, 100);
+      const originY = clamp(toFiniteNumber(ev.y1 ?? ev.y, 30), 0, 100);
+      const targetX = clamp(toFiniteNumber(ev.x2, originX), 0, 100);
+      const targetY = clamp(toFiniteNumber(ev.y2, clamp(originY + 24, 0, 100)), 0, 100);
+      const holdStart = clamp(toFiniteNumber(ev.holdStart ?? ev.timestamp, 88), 0, 100);
+      const rawSightline =
+        ev.sightline && typeof ev.sightline === 'object'
+          ? (ev.sightline as Record<string, unknown>)
+          : null;
+
+      round.operatorPickup = {
+        player,
+        agent: String(ev.agent ?? 'Jett'),
+        trigger: normalizeTrigger(ev.trigger),
+        bankAfter: Math.max(0, toFiniteNumber(ev.bankAfter, 1200)),
+        holdStart,
+        aggressionScore: clamp(toFiniteNumber(ev.aggressionScore, 50), 0, 100),
+        sightline: {
+          x1: clamp(toFiniteNumber(rawSightline?.x1, originX), 0, 100),
+          y1: clamp(toFiniteNumber(rawSightline?.y1, originY), 0, 100),
+          x2: clamp(toFiniteNumber(rawSightline?.x2, targetX), 0, 100),
+          y2: clamp(toFiniteNumber(rawSightline?.y2, targetY), 0, 100),
+          label: String(rawSightline?.label ?? ev.label ?? ev.zone ?? 'Operator Hold'),
+        },
+      };
+    } else if (eventType.includes('duel') || eventType.includes('kill') || eventType.includes('death')) {
       const isOp = Boolean(ev.isOperator || String(ev.weapon ?? '').toLowerCase() === 'operator');
+      const originX = toFiniteNumber(ev.x1 ?? ev.x, 50);
+      const originY = toFiniteNumber(ev.y1 ?? ev.y, 50);
       round.duels.push({
         id: `${roundId}-D${round.duels.length + 1}`,
-        x1: clamp(Number(ev.x1 ?? ev.x ?? 50), 0, 100),
-        y1: clamp(Number(ev.y1 ?? ev.y ?? 50), 0, 100),
-        x2: clamp(Number(ev.x2 ?? (Number(ev.x ?? 50) + 6)), 0, 100),
-        y2: clamp(Number(ev.y2 ?? (Number(ev.y ?? 50) - 8)), 0, 100),
+        x1: clamp(originX, 0, 100),
+        y1: clamp(originY, 0, 100),
+        x2: clamp(toFiniteNumber(ev.x2, originX + 6), 0, 100),
+        y2: clamp(toFiniteNumber(ev.y2, originY - 8), 0, 100),
         player,
         agent,
         opponentPlayer: String(ev.opponentPlayer ?? 'Opponent'),
@@ -287,7 +400,7 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
         outcome: eventType.includes('death') || ev.outcome === 'death' ? 'death' : 'kill',
         isOpeningDuel: Boolean(ev.isOpeningDuel ?? round.duels.length === 0),
         isOperator: isOp,
-        timestamp: clamp(Number(ev.timestamp ?? 68), 0, 100),
+        timestamp: clamp(toFiniteNumber(ev.timestamp, 68), 0, 100),
         zone: String(ev.zone ?? 'Mid'),
       });
     } else {
@@ -297,10 +410,10 @@ export function parseGridLogContent(rawContent: string, filename = 'upload.json'
         player,
         abilityName: String(ev.abilityName ?? ev.ability ?? 'Dark Cover'),
         type: normalizeAbility(ev.abilityType ?? ev.type ?? ev.abilityName),
-        x: clamp(Number(ev.x ?? 50), 0, 100),
-        y: clamp(Number(ev.y ?? 50), 0, 100),
-        timestamp: clamp(Number(ev.timestamp ?? 84), 0, 100),
-        duration: clamp(Number(ev.duration ?? 14), 2, 60),
+        x: clamp(toFiniteNumber(ev.x, 50), 0, 100),
+        y: clamp(toFiniteNumber(ev.y, 50), 0, 100),
+        timestamp: clamp(toFiniteNumber(ev.timestamp, 84), 0, 100),
+        duration: clamp(toFiniteNumber(ev.duration, 14), 2, 60),
         zone: String(ev.zone ?? 'Mid'),
       });
     }
@@ -338,6 +451,10 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
   const meta = MAP_METADATA[map] ?? MAP_METADATA.Ascent;
   const matchId = `GRID-${meta.code}-DEMO-${tag}`;
   const [primaryAnchor, midAnchor] = meta.anchors;
+  const sightStartX = clamp(primaryAnchor.x - 2, 6, 94);
+  const sightStartY = clamp(primaryAnchor.y - 18, 8, 88);
+  const sightEndY = clamp(primaryAnchor.y + 10, 12, 92);
+  const sightLabel = `${map} ${primaryAnchor.zone} Hold`;
 
   const makeRound = (
     num: number,
@@ -373,11 +490,11 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
             holdStart: 91,
             aggressionScore: side === 'Defense' ? 79 : 66,
             sightline: {
-              x1: primaryAnchor.x - 2,
-              y1: 26,
+              x1: sightStartX,
+              y1: sightStartY,
               x2: primaryAnchor.x,
-              y2: Math.min(68, primaryAnchor.y + 10),
-              label: `A Site to ${primaryAnchor.zone}`,
+              y2: sightEndY,
+              label: sightLabel,
             },
           }
         : undefined,
@@ -422,8 +539,8 @@ export function createDemoGridMatch(existingCustomCount: number, map: MapId = 'A
       duels: [
         {
           id: `${roundId}-D1`,
-          x1: primaryAnchor.x - 1,
-          y1: 31,
+          x1: clamp(primaryAnchor.x - 1, 6, 94),
+          y1: clamp(primaryAnchor.y - 13, 8, 88),
           x2: utilX,
           y2: Math.min(62, primaryAnchor.y + 4),
           player: withOp ? 'aspas' : 'xenom',

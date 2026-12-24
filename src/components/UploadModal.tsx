@@ -50,14 +50,17 @@ export function UploadModal({
         kind: 'error',
         message: 'Unsupported file extension. Please upload a .json or .jsonl GRID log.',
       });
+      if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
       processText(String(reader.result ?? ''), file.name);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     };
     reader.onerror = () => {
       setStatus({ kind: 'error', message: 'Failed to read file from disk.' });
+      if (fileInputRef.current) fileInputRef.current.value = '';
     };
     reader.readAsText(file);
   };
@@ -73,7 +76,7 @@ export function UploadModal({
     onAddMatches([demo]);
     setStatus({
       kind: 'success',
-      message: `Loaded demo match "${demo.team}" on ${demo.map} (${demo.rounds.length} rounds). Select it in the Team filter to scout.`,
+      message: `Loaded and selected "${demo.team}" on ${demo.map} (${demo.rounds.length} rounds).`,
     });
   };
 
@@ -118,7 +121,7 @@ export function UploadModal({
             type="button"
             onClick={onClose}
             aria-label="Close upload modal"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+            className="p-1.5 text-[#8B9BB4] transition-colors hover:bg-[#192836] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -180,10 +183,10 @@ export function UploadModal({
           {status.kind !== 'idle' && (
             <div
               role="status"
-              className={`flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${
+              className={`flex items-start gap-2.5 border px-3.5 py-2.5 text-xs ${
                 status.kind === 'error'
-                  ? 'border-red-500/40 bg-red-500/10 text-red-300'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  ? 'border-[#FF4655]/50 bg-[#FF4655]/10 text-[#FF8C96]'
+                  : 'border-[#1EE0B2]/50 bg-[#1EE0B2]/10 text-[#1EE0B2]'
               }`}
             >
               {status.kind === 'error' ? (
@@ -197,30 +200,30 @@ export function UploadModal({
 
           {/* Custom Uploaded Matches List */}
           {customMatches.length > 0 && (
-            <div className="border-t border-slate-800 pt-3.5">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+            <div className="border-t border-[#ECE8E1]/10 pt-3.5">
+              <div className="flex items-center justify-between font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#ECE8E1]/80">
                 <span>Uploaded Matches in Session ({customMatches.length})</span>
               </div>
               <ul className="mt-2 max-h-36 space-y-1.5 overflow-y-auto">
                 {customMatches.map((m) => (
                   <li
                     key={m.matchId}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-[#0B0F17] px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 border border-[#ECE8E1]/12 bg-[#0F1923] px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <span className="font-semibold text-white">{m.team}</span>
-                      <span className="mx-1.5 text-slate-600">·</span>
-                      <span className="font-mono text-[11px] text-[#00AEEF]">{m.map}</span>
-                      <span className="mx-1.5 text-slate-600">·</span>
-                      <span className="font-mono text-[11px] text-slate-400">
-                        {m.rounds.length} rounds
+                      <span className="font-semibold text-[#ECE8E1]">{m.team}</span>
+                      <span className="mx-1.5 text-[#8B9BB4]/50">·</span>
+                      <span className="font-mono text-[11px] text-[#1EE0B2]">{m.map}</span>
+                      <span className="mx-1.5 text-[#8B9BB4]/50">·</span>
+                      <span className="font-mono text-[11px] text-[#8B9BB4]">
+                        {m.rounds.length} round{m.rounds.length === 1 ? '' : 's'}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => onRemoveCustomMatch(m.matchId)}
                       aria-label={`Remove uploaded match ${m.matchId}`}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-red-400"
+                      className="p-1 text-[#8B9BB4] transition-colors hover:bg-[#192836] hover:text-[#FF4655]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -232,18 +235,18 @@ export function UploadModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-slate-800 bg-[#0E1420] px-5 py-3">
+        <div className="flex items-center justify-between border-t border-[#ECE8E1]/10 bg-[#0F1923] px-5 py-3">
           <button
             type="button"
             onClick={handleDownloadSampleSchema}
-            className="text-xs font-medium text-slate-400 underline underline-offset-4 hover:text-[#00AEEF]"
+            className="font-mono text-[11px] font-medium text-[#8B9BB4] underline underline-offset-4 transition-colors hover:text-[#1EE0B2]"
           >
             Download Sample JSON Schema
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-700 bg-[#111827] px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            className="border border-[#ECE8E1]/20 bg-[#15222F] px-4 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-[#ECE8E1] transition-colors hover:border-[#1EE0B2] hover:text-white"
           >
             Done
           </button>

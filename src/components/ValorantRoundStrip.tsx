@@ -47,7 +47,7 @@ export function ValorantRoundStrip({
         onClick={() => onSelectRound(r)}
         aria-pressed={isSelected}
         aria-label={`Round ${r.roundNumber} (${r.side}, ${r.buyType}, ${r.won ? 'Won' : 'Lost'}${hasOp ? ', Operator' : ''})`}
-        title={`${r.roundId} · ${r.setupName} (${r.buyType})`}
+        title={`${r.roundId} · ${r.setupName} (${r.buyType}) · Red bar = Est. Enemy Econ`}
         className={`group flex w-[42px] shrink-0 flex-col items-center border px-1 py-1.5 transition-colors ${
           isSelected
             ? 'border-[#1EE0B2] bg-[#1EE0B2]/12 shadow-[inset_0_0_0_1px_rgba(30,224,178,0.45)]'
@@ -99,7 +99,7 @@ export function ValorantRoundStrip({
     >
       {/* Legend Row — placed above scrollable strip so text never clips on any viewport */}
       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-0.5 font-mono text-[9.5px] uppercase tracking-wider text-[#8B9BB4]">
-        <span>Round Economy &amp; Outcome</span>
+        <span>Round Economy &amp; Outcome (Red = Est. Enemy)</span>
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1">
             <Star className="h-2.5 w-2.5 fill-[#E8C362] text-[#E8C362]" /> Op Kill

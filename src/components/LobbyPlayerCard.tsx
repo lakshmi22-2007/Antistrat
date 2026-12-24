@@ -20,7 +20,7 @@ interface LobbyPlayerCardProps {
   activeMap: string;
   opPickRatePct: number;
   opStyleLabel: string;
-  avgFirstContactSec: number;
+  avgFirstContactSec: number | null;
   onSelect: () => void;
 }
 
@@ -200,7 +200,7 @@ export function LobbyPlayerCard({
               {member.agent} · {member.role}
             </div>
             <div className="mt-0.5 truncate px-2 font-mono text-[8.5px] text-[#EFE28E]/90 tabular-nums sm:text-[9px]">
-              {member.kills}K / {member.deaths}D · {formatRoundTime(avgFirstContactSec)}
+              {member.kills}K / {member.deaths}D · {avgFirstContactSec !== null ? formatRoundTime(avgFirstContactSec) : 'N/A'}
             </div>
           </div>
         </div>

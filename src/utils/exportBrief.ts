@@ -28,34 +28,40 @@ export function generateCoachBriefMarkdown(
     `| Primary Op Player | ${operatorStats.primaryOpPlayer} |`,
     `| Full Buy Op Pick Rate | ${operatorStats.fullBuyPickRatePct}% (${operatorStats.fullBuyOpRoundsCount}/${operatorStats.fullBuyRoundsCount} rounds) |`,
     `| Post-Pistol Force Tendency | ${operatorStats.postPistolForcePct}% (${operatorStats.postPistolOpCount}/${operatorStats.postPistolRoundsCount} rounds) |`,
-    `| Avg. First Contact Timestamp | ${formatRoundTime(operatorStats.avgFirstContactSec)} |`,
+    `| Avg. First Contact Timestamp | ${operatorStats.avgFirstContactSec !== null ? formatRoundTime(operatorStats.avgFirstContactSec) : 'N/A'} |`,
     `| Op Duel Record (K/D) | ${operatorStats.opKills}K / ${operatorStats.opDeaths}D (${operatorStats.opKdRatio} K/D) |`,
-    `| Positioning Style | ${operatorStats.styleLabel} (${operatorStats.aggressionIndex}/100 Aggression Index) |`,
+    `| Positioning Style | ${operatorStats.aggressionIndex !== null ? `${operatorStats.styleLabel} (${operatorStats.aggressionIndex}/100 Aggression Index)` : 'N/A'} |`,
     `| Dominant Economy Trigger | ${operatorStats.topTrigger} |`,
     ``,
-    `## 2. Top 3 Auto-Detected Vulnerable Windows`,
+    `## 2. ${vulnerableWindows.length > 0 ? `Top ${vulnerableWindows.length} ` : ''}Auto-Detected Vulnerable Window${vulnerableWindows.length === 1 ? '' : 's'}`,
     ``,
   ];
 
-  vulnerableWindows.forEach((vw, idx) => {
-    lines.push(
-      `### ${idx + 1}. ${vw.title} (${vw.timeRangeLabel}) — Est. ${vw.winRateDropPct}% WR Drop`,
-      `- **Target Zone:** ${vw.zone} · **Severity:** ${vw.severity.toUpperCase()}`,
-      `- **Finding:** ${vw.description}`,
-      `- **Recommended Exploit:** ${vw.exploitPlay}`,
-      `- **Evidence Rounds:** ${vw.supportingRoundIds.join(', ')}`,
-      ``
-    );
-  });
+  if (vulnerableWindows.length === 0) {
+    lines.push(`- No vulnerable windows detected for this filter slice.`, ``);
+  } else {
+    vulnerableWindows.forEach((vw, idx) => {
+      lines.push(
+        `### ${idx + 1}. ${vw.title} (${vw.timeRangeLabel}) — ${vw.winRateDropPct}% WR Drop`,
+        `- **Target Zone:** ${vw.zone} · **Severity:** ${vw.severity.toUpperCase()}`,
+        `- **Finding:** ${vw.description}`,
+        `- **Recommended Exploit:** ${vw.exploitPlay}`,
+        `- **Evidence Rounds:** ${vw.supportingRoundIds.join(', ')}`,
+        ``
+      );
+    });
+  }
 
   lines.push(`## 3. Utility Coverage Gaps`, ``);
   if (gapBuckets.length === 0) {
-    lines.push(`- No severe mid-round utility coverage gaps detected for this filter slice.`);
+    lines.push(`- No utility coverage gaps below 60% detected for this filter slice.`);
   } else {
     gapBuckets.forEach((b) => {
       lines.push(
         `- **${b.label}:** ${b.coveragePct}% active utility coverage (${b.severity.toUpperCase()})${
-          b.opDeathsInBucket > 0 ? ` · ${b.opDeathsInBucket} Op death(s) logged` : ''
+          b.opDeathsInBucket > 0
+            ? ` · ${b.opDeathsInBucket} Op death${b.opDeathsInBucket === 1 ? '' : 's'} logged`
+            : ''
         }`
       );
     });

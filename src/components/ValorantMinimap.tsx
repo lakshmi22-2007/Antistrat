@@ -151,9 +151,9 @@ export function ValorantMinimap({
 
   const layerChips: Array<{ key: keyof LayerVisibility; label: string; color: string }> = [
     { key: 'utility', label: 'Utility', color: '#1EE0B2' },
-    { key: 'opSightlines', label: 'Op Lines', color: '#E8C362' },
-    { key: 'killDeathVectors', label: 'Duels', color: '#FF4655' },
-    { key: 'gapZones', label: 'Gaps', color: '#F59E0B' },
+    { key: 'opSightlines', label: 'Op Sightlines', color: '#E8C362' },
+    { key: 'killDeathVectors', label: 'Kill/Death Vectors', color: '#FF4655' },
+    { key: 'gapZones', label: 'Gap Zones', color: '#F59E0B' },
   ];
 
   const scrubberProgress = 100 - clockSec;
@@ -417,7 +417,6 @@ export function ValorantMinimap({
 
           {/* Layer: Gap Zones */}
           {layers.gapZones &&
-            !focusedRound &&
             vulnerableWindows.map((vw) => {
               const inWindow = clockSec <= vw.startSec + 4 && clockSec >= vw.endSec - 4;
               const stroke = vw.severity === 'critical' ? '#FF4655' : '#E8C362';
